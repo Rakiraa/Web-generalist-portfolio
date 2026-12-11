@@ -45,30 +45,34 @@ const index = items.findIndex((i) => i.id === current);
 <script>
   import { gsap, reduceMotion } from '../scripts/motion';
 
-  const list = document.querySelector<HTMLElement>('[data-switcher]');
-  if (list) {
-    const thumb = list.querySelector<HTMLElement>('[data-thumb]');
-    const links = [...list.querySelectorAll<HTMLAnchorElement>('a[data-path]')];
-    const norm = (p: string) => (p.replace(/\/+$/, '') || '/');
+  // Look the switcher up on every call: moving between pages with a different top (Work/About ⇄ Lab)
+  // replaces the whole bar, so a reference kept from the first load would point at a detached copy.
+  const norm = (p: string) => (p.replace(/\/+$/, '') || '/');
 
-    const select = (path: string) => {
-      const link = links.find((a) => norm(a.dataset.path ?? '') === norm(path));
-      if (!link || !thumb) return;
-      links.forEach((a) => (a === link ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-      const i = +(link.closest<HTMLElement>('[data-index]')?.dataset.index ?? 0);
-      if (reduceMotion()) {
-        thumb.style.left = `${i * 25}%`;
-        return;
-      }
-      gsap.to(thumb, { left: `${i * 25}%`, duration: 0.5, ease: 'expressive', overwrite: true });
-      // a small squash while it travels
-      gsap.fromTo(thumb, { scaleX: 1 }, { scaleX: 1.08, duration: 0.18, ease: 'productive', yoyo: true, repeat: 1, overwrite: false });
-    };
+  const select = (path: string) => {
+    const list = document.querySelector<HTMLElement>('[data-switcher]');
+    const thumb = list?.querySelector<HTMLElement>('[data-thumb]');
+    const links = list ? [...list.querySelectorAll<HTMLAnchorElement>('a[data-path]')] : [];
+    const link = links.find((a) => norm(a.dataset.path ?? '') === norm(path));
+    if (!link || !thumb) return;
+    links.forEach((a) => (a === link ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    const i = +(link.closest<HTMLElement>('[data-index]')?.dataset.index ?? 0);
+    if (reduceMotion()) {
+      thumb.style.left = `${i * 25}%`;
+      return;
+    }
+    gsap.to(thumb, { left: `${i * 25}%`, duration: 0.5, ease: 'expressive', overwrite: true });
+    // a small squash while it travels
+    gsap.fromTo(thumb, { scaleX: 1 }, { scaleX: 1.08, duration: 0.18, ease: 'productive', yoyo: true, repeat: 1, overwrite: false });
+  };
 
-    links.forEach((a) => a.addEventListener('click', () => select(a.dataset.path ?? '/')));
-    // back/forward and any other navigation
-    document.addEventListener('astro:after-swap', () => select(location.pathname));
-  }
+  // delegated, so the click works on whichever bar is on the page now
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('[data-switcher] a[data-path]');
+    if (a) select(a.dataset.path ?? '/');
+  });
+  // back/forward and any other navigation
+  document.addEventListener('astro:after-swap', () => select(location.pathname));
 </script>
 
 <style>

@@ -37,7 +37,7 @@ export function reveal(scope: ParentNode, isMain = false) {
 }
 
 // ---------- content-only navigation: the top (header, hero, intro, switcher) stays; only <main> changes
-let keepY = 0;
+let barGap = 0; // distance from the viewport top down to the switcher before the swap (0 once scrolled past it)
 
 function leaveMain(): Promise<void> {
   const els = document.querySelectorAll('main [data-reveal]');
@@ -50,8 +50,9 @@ function leaveMain(): Promise<void> {
 document.addEventListener('astro:before-preparation', (event) => {
   const e = event as Event & { loader: () => Promise<void> };
   const bar = document.querySelector<HTMLElement>('.cs-bar');
-  // keep the view where it is, but never below the switcher, so the new content starts right under it
-  keepY = bar ? Math.min(window.scrollY, bar.offsetTop) : window.scrollY;
+  // keep the switcher where it is on screen (or at the top once scrolled past it), so the new content starts
+  // right under it. Measured as a gap, because pages with a different top (Lab has no hero) put it elsewhere.
+  barGap = bar ? bar.offsetTop - Math.min(window.scrollY, bar.offsetTop) : 0;
   const load = e.loader;
   e.loader = async () => {
     await Promise.all([load(), leaveMain()]);
@@ -66,7 +67,8 @@ document.addEventListener('astro:before-swap', () => {
 document.addEventListener('astro:after-swap', () => {
   // the swap replaces the <html> attributes, so restore the class that gates the reveal styles
   document.documentElement.classList.add('js');
-  window.scrollTo({ top: keepY, left: 0, behavior: 'instant' });
+  const bar = document.querySelector<HTMLElement>('.cs-bar');
+  window.scrollTo({ top: bar ? Math.max(0, bar.offsetTop - barGap) : 0, left: 0, behavior: 'instant' });
 });
 
 let firstLoad = true;
@@ -77,6 +79,8 @@ document.addEventListener('astro:page-load', () => {
   } else {
     const main = document.querySelector('main');
     if (main) reveal(main, true);
+    // a page with a different top (Work/About ⇄ Lab) swaps the header, hero and switcher too: reveal them as well
+    reveal(document);
   }
   ScrollTrigger.refresh();
 });
