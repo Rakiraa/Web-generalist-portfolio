@@ -11,7 +11,17 @@
 
 <script>
   import { mountClockField } from '../scripts/clockfield/engine.js';
-  document.querySelectorAll<HTMLElement>('[data-clockfield]').forEach((el) => mountClockField(el));
+
+  // Mount on every page load, not just the first: going Lab → Work/About renders a fresh hero (Lab has none),
+  // and a clock mounted on a hero that has left the page is stopped.
+  const mounted = new Map<HTMLElement, () => void>();
+  const mount = () => {
+    for (const [el, destroy] of mounted) if (!el.isConnected) { destroy(); mounted.delete(el); }
+    document.querySelectorAll<HTMLElement>('[data-clockfield]').forEach((el) => {
+      if (!mounted.has(el)) mounted.set(el, mountClockField(el));
+    });
+  };
+  document.addEventListener('astro:page-load', mount);
 </script>
 
 <style>

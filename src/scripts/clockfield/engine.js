@@ -341,20 +341,40 @@ export function mountClockField(root) {
   draw(performance.now());
   schedule(IDLE_MS);
   fetchWeather();
-  window.setInterval(tickTime, 15000);
-  window.setInterval(fetchWeather, WEATHER_REFRESH_MS);
+  const timeIv = window.setInterval(tickTime, 15000);
+  const weatherIv = window.setInterval(fetchWeather, WEATHER_REFRESH_MS);
 
-  new ResizeObserver(() => relayout()).observe(root);
-  new IntersectionObserver((entries) => {
+  const ro = new ResizeObserver(() => relayout());
+  ro.observe(root);
+  const io = new IntersectionObserver((entries) => {
     visible = entries[0].isIntersecting;
     if (visible) { schedule(HOLD_MS); kick(); } else window.clearTimeout(timer);
-  }).observe(root);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) window.clearTimeout(timer); else schedule(HOLD_MS); });
-  scheme.addEventListener('change', () => { readColors(); draw(performance.now()); });
+  });
+  io.observe(root);
+  const onVisibility = () => { if (document.hidden) window.clearTimeout(timer); else schedule(HOLD_MS); };
+  const onScheme = () => { readColors(); draw(performance.now()); };
+  document.addEventListener('visibilitychange', onVisibility);
+  scheme.addEventListener('change', onScheme);
   // the site switches White / Gray 100 with São Paulo's day and night (data-theme on <html>)
-  new MutationObserver(() => { readColors(); draw(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const mo = new MutationObserver(() => { readColors(); draw(performance.now()); });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerleave', () => { lastCell = null; });
   canvas.addEventListener('click', onClick);
   canvas.addEventListener('keydown', onKey);
+
+  // stop everything: called when the page swap drops this hero (Work/About → Lab)
+  return function destroy() {
+    window.clearInterval(timeIv);
+    window.clearInterval(weatherIv);
+    window.clearTimeout(timer);
+    if (raf) window.cancelAnimationFrame(raf);
+    raf = 0;
+    visible = false;
+    ro.disconnect();
+    io.disconnect();
+    mo.disconnect();
+    document.removeEventListener('visibilitychange', onVisibility);
+    scheme.removeEventListener('change', onScheme);
+  };
 }

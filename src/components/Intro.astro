@@ -24,7 +24,9 @@ import { site } from '../data/site';
 </section>
 
 <script>
-  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+  // bound on every page load: going Lab → Work/About renders a fresh intro
+  document.addEventListener('astro:page-load', () => document.querySelectorAll<HTMLButtonElement>('[data-copy]:not([data-bound])').forEach((btn) => {
+    btn.dataset.bound = '';
     const toast = btn.parentElement?.querySelector('.snippet__toast');
     btn.addEventListener('click', async () => {
       try {
@@ -37,7 +39,7 @@ import { site } from '../data/site';
         if (toast) toast.textContent = '';
       }, 1600);
     });
-  });
+  }));
 </script>
 
 <style>

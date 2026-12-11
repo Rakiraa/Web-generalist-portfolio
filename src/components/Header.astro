@@ -38,8 +38,9 @@ const periods = [
   import { applyTheme, themeForPeriod } from '../scripts/theme';
   const TZ = 'America/Sao_Paulo';
   const HELLO: Record<string, string> = { sunrise: 'Good morning', morning: 'Good afternoon', sunset: 'Good evening', night: 'Good night' };
-  const root = document.querySelector<HTMLElement>('[data-navclock]');
-  if (root) {
+  // Started on every page load: going Lab ⇄ Work/About swaps the whole top, header included, so the clock
+  // would otherwise keep ticking on the old, detached header and the new one would stay frozen.
+  const start = (root: HTMLElement) => {
     const q = (s: string) => root.querySelector<HTMLElement>(s);
     const hEl = q('[data-h]'), mEl = q('[data-m]'), apEl = q('[data-ampm]'), helloEl = q('[data-hello]'), colon = q('[data-colon]'), timeEl = q('[data-time]');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -71,12 +72,19 @@ const periods = [
       if (colon) colon.style.opacity = reduce.matches || now.getSeconds() % 2 === 0 ? '1' : '0';
     };
     tick();
-    // align ticks to the start of each second
+    // align ticks to the start of each second; stop once this header has left the page
     window.setTimeout(() => {
       tick();
-      window.setInterval(tick, 1000);
+      const iv = window.setInterval(() => (root.isConnected ? tick() : window.clearInterval(iv)), 1000);
     }, 1000 - (Date.now() % 1000));
-  }
+  };
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-navclock]');
+    if (root && !root.dataset.started) {
+      root.dataset.started = '';
+      start(root);
+    }
+  });
 </script>
 
 <style>
