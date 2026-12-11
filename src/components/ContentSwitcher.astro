@@ -1,16 +1,16 @@
 ---
 // Carbon content switcher (small, 32px). The selection is a thumb that slides between Work and About while
-// only the content below changes. Lab and Memo stay disabled with a Carbon tooltip until those pages exist.
+// only the content below changes. Memo stays disabled with a Carbon tooltip until those pages exist.
 import Icon from './Icon.astro';
 
 interface Props {
-  current: 'work' | 'about';
+  current: 'work' | 'about' | 'lab';
 }
 
 const { current } = Astro.props;
 const items = [
   { id: 'work', label: 'Work', href: '/', icon: 'sunrise' },
-  { id: 'lab', label: 'Lab', disabled: true },
+  { id: 'lab', label: 'Lab', href: '/lab/', icon: 'chemistry' },
   { id: 'memo', label: 'Memo', disabled: true },
   { id: 'about', label: 'About', href: '/about/', icon: 'fingerprint-recognition' },
 ];

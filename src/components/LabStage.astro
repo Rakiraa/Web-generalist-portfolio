@@ -1,0 +1,541 @@
+---
+// Home/Lab stage (Figma Lab Page, "Home/Lab — stage, states and build notes"): the room as a live line drawing.
+// Markup holds the overlays; src/scripts/lab/stage.ts draws the room with three.js (loaded on demand).
+// Without WebGL the static isometric drawing stays in place.
+import Icon from './Icon.astro';
+import { labSize, stations } from '../data/lab';
+---
+
+<section class="lab" aria-label="Lab drawing" data-lab data-view="iso">
+  <img class="lab__fallback" src="/lab/lab-iso.svg" alt="Isometric line drawing of the Lab: one room with a station per interest" width="2400" height="1700" />
+  <div class="lab__canvas" data-canvas></div>
+
+  <div class="lab__title">
+    <p class="mono t-label c-link">LAB</p>
+    <p class="lab__h">One room for five</p>
+    <p class="mono t-label c-helper">{labSize} · {stations.length} stations</p>
+  </div>
+
+  <div class="lab__switch" role="group" aria-label="Drawing view">
+    <button type="button" data-view="front" aria-pressed="false" aria-label="Front view">
+      <Icon name="building" />
+      <span class="lab__swtip t-body-compact" aria-hidden="true">Front</span>
+    </button>
+    <button type="button" data-view="iso" aria-pressed="true" aria-label="Isometric view">
+      <Icon name="cube" />
+      <span class="lab__swtip t-body-compact" aria-hidden="true">Isometric</span>
+    </button>
+  </div>
+
+  <p class="lab__hint mono t-label" data-hint>Hover a station to see it. Click to open it.</p>
+
+  <div class="lab__scale mono t-label" data-scale aria-hidden="true">
+    <span class="lab__bar"></span>
+    <span style="left: 0">0</span><span style="left: calc(var(--m) * 1)">1</span><span style="left: calc(var(--m) * 2)">2</span><span style="left: calc(var(--m) * 5)">5 m</span>
+  </div>
+
+  <div class="lab__scrub mono t-label" data-scrub aria-hidden="true">
+    <span class="lab__track"><span class="lab__thumb"></span></span>
+    <span class="lab__ends"><span>Left wall</span><span>Mezzanine</span></span>
+  </div>
+
+  <div class="lab__brackets" data-brackets aria-hidden="true"></div>
+  <div class="lab__tip" data-tip aria-hidden="true">
+    <p class="t-body-compact" data-tip-title></p>
+    <p class="mono t-label" data-tip-text></p>
+  </div>
+
+  <aside class="lab__panel" data-panel aria-label="Station" aria-hidden="true" inert>
+    <span class="lab__grab" data-grab aria-hidden="true"></span>
+    <button type="button" class="lab__close t-body-compact" data-close>← Whole room</button>
+    <p class="mono t-label c-link" data-p-label></p>
+    <h2 class="lab__ptitle" data-p-title></h2>
+    <p class="lab__ptext" data-p-text></p>
+    <p class="mono t-label c-helper">OBJECTS</p>
+    <ul class="lab__objects" data-p-objects></ul>
+    <a class="lab__related t-body-compact" href="/">Related work →</a>
+    <div class="lab__nav">
+      <button type="button" class="t-body-compact" data-prev></button>
+      <button type="button" class="t-body-compact" data-next></button>
+    </div>
+  </aside>
+
+  <p class="sr-only" aria-live="polite" data-live></p>
+</section>
+
+<div class="chips" role="list" aria-label="Stations">
+  {
+    stations.map((s) => (
+      <button type="button" class="chip t-body-compact" role="listitem" data-chip={s.id}>
+        <span class="mono">{s.id}</span> {s.name}
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  import { stations } from '../data/lab';
+  import type { LabStage } from '../scripts/lab/stage';
+
+  let stage: LabStage | null = null;
+  let mounting = false;
+
+  async function init() {
+    const root = document.querySelector<HTMLElement>('[data-lab]');
+    if (!root || root.dataset.mounted || mounting) return;
+    mounting = true;
+    root.dataset.mounted = '1';
+    const { mountLabStage } = await import('../scripts/lab/stage');
+    stage = await mountLabStage(root, stations);
+    mounting = false;
+    document.querySelectorAll<HTMLButtonElement>('[data-chip]').forEach((b) => b.addEventListener('click', () => stage?.select(b.dataset.chip ?? null)));
+  }
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', () => {
+    stage?.destroy();
+    stage = null;
+  });
+  document.addEventListener('lab:hover', (e) => stage?.hover((e as CustomEvent).detail.id));
+  document.addEventListener('lab:select', (e) => stage?.select((e as CustomEvent).detail.id));
+  document.addEventListener('lab:focus', (e) => {
+    const id = (e as CustomEvent).detail.id;
+    document.querySelectorAll<HTMLElement>('[data-chip]').forEach((c) => c.classList.toggle('is-on', c.dataset.chip === id));
+  });
+</script>
+
+<style>
+  .lab {
+    position: relative;
+    height: clamp(560px, calc(100svh - 96px), 800px);
+    overflow: hidden;
+    background: var(--cds-background);
+    border-top: 1px solid var(--cds-border-subtle-00);
+    border-bottom: 1px solid var(--cds-border-subtle-00);
+  }
+  .lab__canvas {
+    position: absolute;
+    inset: 0;
+    touch-action: pan-y;
+  }
+  .lab.can-pan .lab__canvas,
+  .lab.is-selected .lab__canvas {
+    touch-action: none;
+  }
+  .lab__canvas :global(canvas) {
+    display: block;
+  }
+  .lab__fallback {
+    position: absolute;
+    inset: 24px 40px;
+    width: calc(100% - 80px);
+    height: calc(100% - 48px);
+    object-fit: contain;
+    transition: opacity 300ms var(--pf-ease-productive);
+  }
+  :global([data-theme='g100']) .lab__fallback {
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
+  }
+  .lab.is-ready .lab__fallback {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* overlays */
+  .lab__title {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 24px 16px var(--pf-margin);
+    /* no plate: the drawing runs under the title, uncut */
+    pointer-events: none;
+  }
+  .lab__h {
+    font-weight: 300;
+    font-size: 32px;
+    line-height: 40px;
+    color: var(--cds-text-primary);
+  }
+  .lab__switch {
+    position: absolute;
+    top: 32px;
+    right: var(--pf-margin);
+    display: flex;
+    border: 1px solid var(--cds-border-inverse);
+    border-radius: 4px;
+    background: var(--cds-background);
+    transition: right 400ms var(--pf-ease-expressive);
+  }
+  .lab.is-selected .lab__switch {
+    right: calc(400px + var(--pf-margin));
+  }
+  .lab__switch button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--cds-text-secondary);
+    font: inherit;
+    cursor: pointer;
+    transition: background var(--pf-fast) var(--pf-ease-productive), color var(--pf-fast) var(--pf-ease-productive);
+  }
+  .lab__switch button:hover {
+    background: var(--cds-layer-hover-01);
+    color: var(--cds-text-primary);
+  }
+  .lab__switch button[aria-pressed='true'] {
+    background: var(--cds-layer-selected-inverse);
+    color: var(--cds-text-inverse);
+  }
+  .lab__switch :global(svg) {
+    fill: currentColor;
+  }
+  /* Carbon icon-only switcher: the label shows as a tooltip below */
+  .lab__swtip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    padding: 4px 12px;
+    border-radius: 2px;
+    background: var(--cds-background-inverse);
+    color: var(--cds-text-inverse);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, -4px);
+    transition: opacity var(--pf-fast) var(--pf-ease-productive), transform 240ms var(--pf-ease-expressive);
+    pointer-events: none;
+  }
+  .lab__switch button:hover .lab__swtip,
+  .lab__switch button:focus-visible .lab__swtip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .lab__hint {
+    position: absolute;
+    left: var(--pf-margin);
+    bottom: 32px;
+    max-width: calc(100% - 420px);
+    padding: 4px 8px 4px 0;
+    background: var(--cds-background);
+    color: var(--cds-text-secondary);
+    pointer-events: none;
+  }
+  .lab__scale {
+    --m: 54px;
+    position: absolute;
+    right: var(--pf-margin);
+    bottom: 32px;
+    width: calc(var(--m) * 5);
+    height: 32px;
+    color: var(--cds-text-secondary);
+    pointer-events: none;
+    transition: opacity 240ms var(--pf-ease-productive);
+  }
+  .lab.is-selected .lab__scale {
+    opacity: 0;
+  }
+  /* on a view switch the bar draws in from 0 and the figures follow */
+  .lab__scale.is-drawing .lab__bar {
+    animation: lab-draw 700ms var(--pf-ease-expressive) both;
+  }
+  .lab__scale.is-drawing > span:not(.lab__bar) {
+    animation: lab-fade 400ms var(--pf-ease-productive) both;
+  }
+  .lab__scale.is-drawing > span:nth-child(3) { animation-delay: 120ms; }
+  .lab__scale.is-drawing > span:nth-child(4) { animation-delay: 240ms; }
+  .lab__scale.is-drawing > span:nth-child(5) { animation-delay: 480ms; }
+  @keyframes lab-draw {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes lab-fade {
+    from { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lab__scale.is-drawing .lab__bar,
+    .lab__scale.is-drawing > span { animation: none; }
+  }
+  .lab__bar {
+    transform-origin: left;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 8px;
+    border: 1px solid var(--cds-icon-primary);
+    border-top: 0;
+  }
+  .lab__scale > span:not(.lab__bar) {
+    position: absolute;
+    top: 12px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+  .lab__scale > span:last-child {
+    transform: translateX(-100%);
+  }
+  .lab__scrub {
+    display: none;
+  }
+
+  /* focus: corner brackets and Carbon tooltip */
+  .lab__brackets,
+  .lab__tip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--pf-fast) var(--pf-ease-productive);
+  }
+  .lab__brackets {
+    --c: var(--cds-link-primary);
+    --l: 14px;
+    background:
+      linear-gradient(var(--c), var(--c)) left top / var(--l) 2px,
+      linear-gradient(var(--c), var(--c)) left top / 2px var(--l),
+      linear-gradient(var(--c), var(--c)) right top / var(--l) 2px,
+      linear-gradient(var(--c), var(--c)) right top / 2px var(--l),
+      linear-gradient(var(--c), var(--c)) left bottom / var(--l) 2px,
+      linear-gradient(var(--c), var(--c)) left bottom / 2px var(--l),
+      linear-gradient(var(--c), var(--c)) right bottom / var(--l) 2px,
+      linear-gradient(var(--c), var(--c)) right bottom / 2px var(--l);
+    background-repeat: no-repeat;
+  }
+  .lab.has-focus .lab__brackets,
+  .lab.has-focus.has-tip .lab__tip {
+    opacity: 1;
+  }
+  .lab__tip {
+    --caret: 50%;
+    max-width: 480px;
+    padding: 8px 16px;
+    border-radius: 2px;
+    background: var(--cds-background-inverse);
+    color: var(--cds-text-inverse);
+  }
+  .lab__tip::after {
+    content: '';
+    position: absolute;
+    left: var(--caret);
+    bottom: -4px;
+    width: 8px;
+    height: 8px;
+    background: var(--cds-background-inverse);
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .lab__tip .mono {
+    color: var(--cds-text-inverse);
+    opacity: 0.75;
+  }
+
+  /* selected: side panel */
+  .lab__panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 32px;
+    overflow-y: auto;
+    background: var(--cds-layer-01);
+    transform: translateX(100%);
+    transition: transform 400ms var(--pf-ease-expressive);
+  }
+  .lab.is-selected .lab__panel {
+    transform: none;
+  }
+  .lab__grab {
+    display: none;
+  }
+  .lab__close,
+  .lab__nav button,
+  .lab__related {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cds-link-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .lab__close {
+    margin-bottom: 24px;
+  }
+  .lab__ptitle {
+    font-weight: 300;
+    font-size: 36px;
+    line-height: 44px;
+    color: var(--cds-text-primary);
+  }
+  .lab__ptext {
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--cds-text-secondary);
+    margin-bottom: 16px;
+  }
+  .lab__objects {
+    display: flex;
+    flex-direction: column;
+  }
+  .lab__objects :global(li) {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cds-border-subtle-01);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--cds-text-primary);
+  }
+  .lab__objects :global(li .mono) {
+    flex: none;
+    color: var(--cds-text-helper);
+  }
+  .lab__nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 24px;
+  }
+  .lab.is-selected .lab__hint {
+    max-width: calc(100% - 480px);
+  }
+
+  .chips {
+    display: none;
+  }
+
+  /* mobile: drag to pan the front, chips to select, bottom sheet */
+  @media (max-width: 671px) {
+    .lab {
+      height: 600px;
+    }
+    .lab.is-selected .lab__switch {
+      right: var(--pf-margin);
+    }
+    .lab__title {
+      top: 16px;
+      gap: 4px;
+    }
+    .lab__h {
+      font-size: 24px;
+      line-height: 32px;
+    }
+    .lab__switch {
+      top: auto;
+      bottom: 16px;
+      right: var(--pf-margin);
+    }
+    .lab__switch button {
+      padding: 0 12px;
+    }
+    .lab__hint,
+    .lab__scale {
+      display: none;
+    }
+    .lab__scrub {
+      position: absolute;
+      left: var(--pf-margin);
+      right: 180px;
+      bottom: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--cds-text-helper);
+      opacity: 0;
+      transition: opacity 240ms var(--pf-ease-productive);
+      pointer-events: none;
+    }
+    .lab.can-pan .lab__scrub {
+      opacity: 1;
+    }
+    .lab__track {
+      position: relative;
+      height: 2px;
+      background: var(--cds-border-subtle-01);
+    }
+    .lab__thumb {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--a, 0) * 100%);
+      right: calc((1 - var(--b, 1)) * 100%);
+      background: var(--cds-icon-primary);
+    }
+    .lab__ends {
+      display: flex;
+      justify-content: space-between;
+    }
+    .lab__panel {
+      position: fixed;
+      top: auto;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      width: auto;
+      height: min(470px, 60svh);
+      padding: 8px 16px 24px;
+      border-top: 1px solid var(--cds-border-subtle-01);
+      transform: translateY(100%);
+      transition: transform 400ms var(--pf-ease-expressive);
+    }
+    .lab__grab {
+      display: block;
+      align-self: center;
+      width: 32px;
+      height: 4px;
+      margin: 4px 0 8px;
+      border-radius: 2px;
+      background: var(--cds-border-strong-01);
+      touch-action: none;
+      cursor: grab;
+    }
+    .lab__close {
+      margin-bottom: 8px;
+    }
+    .lab__ptitle {
+      font-size: 28px;
+      line-height: 36px;
+    }
+    .chips {
+      display: flex;
+      gap: 8px;
+      padding: 16px var(--pf-margin);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chip {
+      flex: none;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--cds-border-subtle-01);
+      border-radius: 16px;
+      background: var(--cds-background);
+      color: var(--cds-text-secondary);
+      font: inherit;
+      white-space: nowrap;
+    }
+    .chip .mono {
+      color: var(--cds-link-primary);
+    }
+    .chip.is-on {
+      border-color: var(--cds-link-primary);
+      color: var(--cds-text-primary);
+    }
+  }
+</style>

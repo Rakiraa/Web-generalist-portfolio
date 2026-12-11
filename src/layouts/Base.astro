@@ -18,7 +18,7 @@ import { site } from '../data/site';
 interface Props {
   title?: string;
   description?: string;
-  current: 'work' | 'about';
+  current: 'work' | 'about' | 'lab';
 }
 
 const { title = site.title, description = site.description, current } = Astro.props;
@@ -62,13 +62,23 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString(
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <div class="page">
-      <!-- The top stays mounted across Work ⇄ About: only <main> is swapped -->
-      <div transition:persist="top">
-        <Header />
-        <Hero />
-        <Intro />
-        <ContentSwitcher current={current} />
-      </div>
+      <!-- The top stays mounted across Work ⇄ About: only <main> is swapped. Lab puts its stage in the hero slot,
+           so its top (header and switcher, no hero or intro) is a separate persisted block. -->
+      {
+        current === 'lab' ? (
+          <div transition:persist="top-lab">
+            <Header />
+            <ContentSwitcher current={current} />
+          </div>
+        ) : (
+          <div transition:persist="top">
+            <Header />
+            <Hero />
+            <Intro />
+            <ContentSwitcher current={current} />
+          </div>
+        )
+      }
       <main id="content" tabindex="-1">
         <slot />
       </main>

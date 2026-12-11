@@ -1,0 +1,17 @@
+---
+// Lab, as in the Figma Lab Page (Home/Lab): the room as a live drawing in the hero slot, then the page header
+// and the station index.
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import LabStage from '../components/LabStage.astro';
+import LabIndex from '../components/LabIndex.astro';
+import ConstructionBar from '../components/ConstructionBar.astro';
+import { labIntro, labTitle } from '../data/lab';
+---
+
+<Base current="lab" title="Lab — Rafael Akira" description={labIntro}>
+  <ConstructionBar />
+  <LabStage />
+  <PageHeader title={labTitle} intro={labIntro} />
+  <LabIndex />
+</Base>

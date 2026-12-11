@@ -1,0 +1,75 @@
+---
+// Under-construction ticker (Figma 244:53115): a Carbon warning bar whose message scrolls sideways.
+// The text repeats so the loop is seamless; under reduced motion it stands still.
+import Icon from './Icon.astro';
+
+interface Props {
+  text?: string;
+}
+const { text = 'Rebooting the experience - You may experience bugs while this portfolio is under maintenance.' } = Astro.props;
+---
+
+<div class="cb" role="status">
+  <p class="sr-only">{text}</p>
+  <div class="cb__track" aria-hidden="true">
+    <ul class="cb__run">
+      {Array.from({ length: 4 }, () => <li class="t-body-compact">{text}</li>)}
+    </ul>
+    <ul class="cb__run">
+      {Array.from({ length: 4 }, () => <li class="t-body-compact">{text}</li>)}
+    </ul>
+  </div>
+  <span class="cb__divider" aria-hidden="true"></span>
+  <span class="cb__icon" aria-hidden="true"><Icon name="incident-reporter" /></span>
+</div>
+
+<style>
+  /* Carbon support-warning (Yellow 30) with Gray 100 text in both themes, as in the Figma bar */
+  .cb {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    background: var(--cds-support-warning);
+    color: #161616;
+    overflow: hidden;
+  }
+  .cb__track {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  }
+  .cb__run {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    padding-right: 10px;
+    animation: cb-run 40s linear infinite;
+  }
+  .cb__run li {
+    white-space: nowrap;
+  }
+  @keyframes cb-run {
+    to { transform: translateX(-100%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cb__run { animation: none; }
+  }
+  .cb__divider {
+    flex: none;
+    width: 1px;
+    height: 16px;
+    margin-left: 8px;
+    background: #161616;
+  }
+  .cb__icon {
+    display: inline-flex;
+    flex: none;
+    width: 32px;
+    justify-content: center;
+  }
+  .cb__icon :global(svg) {
+    fill: #161616;
+  }
+</style>

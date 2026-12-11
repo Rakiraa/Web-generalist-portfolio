@@ -1,0 +1,188 @@
+---
+// Lab index (Figma "Lab tab", 213:12539): one row per station. It is also the accessible version of the drawing:
+// each row is a button; hovering or focusing it highlights the station, Enter or click opens it.
+import Icon from './Icon.astro';
+import { stations } from '../data/lab';
+
+const count = String(stations.length).padStart(3, '0');
+---
+
+<section class="lx" aria-labelledby="lx-title">
+  <div class="lx__head" data-reveal>
+    <div class="lx__titles">
+      <p class="mono t-label c-link">INDEX</p>
+      <h2 class="lx__title" id="lx-title">Fourteen stations, one room</h2>
+    </div>
+    <p class="lx__count mono" aria-hidden="true">{count}</p>
+  </div>
+  <ol class="lx__rows">
+    {
+      stations.map((s) => (
+        <li data-reveal>
+          <button type="button" class="lx__row" data-station={s.id} aria-label={`${s.id} ${s.name}: ${s.objects}. Show in the drawing`}>
+            <span class="lx__n mono t-label">{s.id}</span>
+            <span class="lx__name">{s.name}</span>
+            <span class="lx__objects t-body-compact">{s.objects}</span>
+            <span class="lx__place">
+              <span class="lx__tag t-label">{s.place}</span>
+            </span>
+            <span class="lx__arrow" aria-hidden="true">
+              <Icon name="arrow--right" />
+            </span>
+          </button>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<script>
+  function init() {
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('[data-station]')];
+    if (!rows.length || rows[0].dataset.ready) return;
+    const send = (type: string, id: string | null) => document.dispatchEvent(new CustomEvent(type, { detail: { id } }));
+    rows.forEach((r) => {
+      r.dataset.ready = '1';
+      const id = r.dataset.station ?? null;
+      r.addEventListener('pointerenter', () => send('lab:hover', id));
+      r.addEventListener('pointerleave', () => send('lab:hover', null));
+      r.addEventListener('focus', () => send('lab:hover', id));
+      r.addEventListener('blur', () => send('lab:hover', null));
+      r.addEventListener('click', () => {
+        send('lab:select', id);
+        document.querySelector('[data-lab]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+  }
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('lab:focus', (e) => {
+    const id = (e as CustomEvent).detail.id;
+    document.querySelectorAll<HTMLElement>('[data-station]').forEach((r) => r.classList.toggle('is-on', r.dataset.station === id));
+  });
+</script>
+
+<style>
+  .lx {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: 40px var(--pf-margin);
+    border-top: 1px solid var(--cds-border-subtle-00);
+  }
+  .lx__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .lx__titles {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lx__title {
+    font-weight: 300;
+    font-size: 36px;
+    line-height: 44px;
+    color: var(--cds-text-primary);
+  }
+  .lx__count {
+    font-weight: 300;
+    font-size: 42px;
+    line-height: 48px;
+    color: var(--cds-text-helper);
+  }
+  .lx__rows {
+    display: flex;
+    flex-direction: column;
+  }
+  .lx__row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 360px) minmax(0, 1fr) 318px 16px;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    min-height: 56px;
+    padding: 0 16px;
+    border: 0;
+    border-bottom: 1px solid var(--cds-border-subtle-00);
+    background: var(--cds-background);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--pf-fast) var(--pf-ease-productive);
+  }
+  .lx__row:hover,
+  .lx__row.is-on {
+    background: var(--cds-layer-hover-01);
+  }
+  .lx__row:focus-visible {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: -2px;
+  }
+  .lx__n {
+    color: var(--cds-link-primary);
+  }
+  .lx__name {
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--cds-text-primary);
+  }
+  .lx__objects {
+    color: var(--cds-text-secondary);
+  }
+  .lx__place {
+    display: flex;
+  }
+  .lx__tag {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: var(--cds-tag-background-gray);
+    color: var(--cds-tag-color-gray);
+    white-space: nowrap;
+  }
+  .lx__arrow {
+    display: inline-flex;
+    color: var(--cds-icon-secondary);
+    transition: transform 240ms var(--pf-ease-expressive), color var(--pf-fast) var(--pf-ease-productive);
+  }
+  .lx__row:hover .lx__arrow,
+  .lx__row.is-on .lx__arrow {
+    color: var(--cds-link-primary);
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 1055px) {
+    .lx__row {
+      grid-template-columns: auto minmax(0, 1fr) 16px;
+      grid-template-areas: 'n name arrow' '. objects .' '. place .';
+      row-gap: 4px;
+      padding: 16px;
+    }
+    .lx__n { grid-area: n; }
+    .lx__name { grid-area: name; }
+    .lx__objects { grid-area: objects; }
+    .lx__place { grid-area: place; padding-top: 4px; }
+    .lx__arrow { grid-area: arrow; }
+  }
+  @media (max-width: 671px) {
+    .lx {
+      padding: 32px var(--pf-margin);
+    }
+    .lx__title {
+      font-size: 24px;
+      line-height: 32px;
+    }
+    .lx__count {
+      font-size: 28px;
+      line-height: 36px;
+    }
+    .lx__row {
+      gap: 16px;
+      padding: 16px 0;
+    }
+  }
+</style>

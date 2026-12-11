@@ -1,15 +1,18 @@
 // Carbon icons, rendered to inline SVG at build time (no client JS).
 import arrowRight16 from '@carbon/icons/es/arrow--right/16.js';
+import building16 from '@carbon/icons/es/building/16.js';
 import bullhorn16 from '@carbon/icons/es/bullhorn/16.js';
 import chemistry16 from '@carbon/icons/es/chemistry/16.js';
 import cicsSystemGroup16 from '@carbon/icons/es/cics--system-group/16.js';
 import copy16 from '@carbon/icons/es/copy/16.js';
+import cube16 from '@carbon/icons/es/cube/16.js';
 import dataEnrichment16 from '@carbon/icons/es/data-enrichment/16.js';
 import dataViewAlt16 from '@carbon/icons/es/data--view--alt/16.js';
 import documentMultiple16 from '@carbon/icons/es/document--multiple-01/16.js';
 import dotMark16 from '@carbon/icons/es/dot-mark/16.js';
 import eventsAlt16 from '@carbon/icons/es/events--alt/16.js';
 import fingerprint16 from '@carbon/icons/es/fingerprint-recognition/16.js';
+import incidentReporter16 from '@carbon/icons/es/incident-reporter/16.js';
 import locked16 from '@carbon/icons/es/locked/16.js';
 import logoFigma16 from '@carbon/icons/es/logo--figma/16.js';
 import moon20 from '@carbon/icons/es/moon/20.js';
@@ -27,16 +30,19 @@ type IconNode = { elem: string; attrs?: Record<string, string | number>; content
 
 const ICONS: Record<string, IconNode> = {
   'arrow--right/16': arrowRight16,
+  'building/16': building16,
   'bullhorn/16': bullhorn16,
   'chemistry/16': chemistry16,
   'cics--system-group/16': cicsSystemGroup16,
   'copy/16': copy16,
+  'cube/16': cube16,
   'data-enrichment/16': dataEnrichment16,
   'data--view--alt/16': dataViewAlt16,
   'document--multiple-01/16': documentMultiple16,
   'dot-mark/16': dotMark16,
   'events--alt/16': eventsAlt16,
   'fingerprint-recognition/16': fingerprint16,
+  'incident-reporter/16': incidentReporter16,
   'locked/16': locked16,
   'logo--figma/16': logoFigma16,
   'moon/20': moon20,

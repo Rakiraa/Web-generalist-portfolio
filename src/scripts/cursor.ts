@@ -3,6 +3,8 @@
 // - Over text (the letters themselves, not blank space or icons) it becomes a 3px caret, 1.4 × the font size tall.
 // - Over buttons, links and project rows it snaps onto the element (its size and corner radius) in 0.1s.
 //   Neither the highlight nor the element moves with the pointer while locked (no parallax).
+// - Over the Lab drawing it snaps onto the hovered station the same way (the stage sends 'pointer:magnet' with the
+//   station's frame), so objects are easy to hit; the frame follows the drawing while it moves.
 // Mouse and trackpad only: touch devices keep the system behavior, and a touch turns the pointer off.
 
 const TEXT = 'h1, h2, h3, h4, h5, h6, p, dd, dt, figcaption, blockquote';
@@ -29,6 +31,7 @@ export function mountCursor(): void {
   let scrollEnd = 0;
   let frame = 0;
 
+  let magnetEl: HTMLElement | null = null; // a station frame in the Lab drawing, while one is hovered
   const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const attach = () => {
@@ -120,6 +123,11 @@ export function mountCursor(): void {
 
   // what sits under the pointer decides its shape; links inside running text read as text
   const resolve = (node: Element | null) => {
+    if (magnetEl && node?.closest('[data-canvas]')) {
+      if (target !== magnetEl) lock(magnetEl);
+      else measure();
+      return;
+    }
     const lockT = node?.closest<HTMLElement>(LOCK) ?? null;
     if (lockT && !lockT.parentElement?.closest(TEXT)) {
       if (lockT !== target) lock(lockT);
@@ -171,6 +179,27 @@ export function mountCursor(): void {
   );
 
   window.addEventListener('resize', () => measure(), { passive: true });
+
+  document.addEventListener('pointer:magnet', (e) => {
+    if (dead) return;
+    magnetEl = (e as CustomEvent<{ el: HTMLElement | null }>).detail.el;
+    if (!seen) return;
+    if (magnetEl) {
+      lock(magnetEl);
+      // the frame moves with the camera: follow it until the magnet lets go
+      const follow = () => {
+        if (target !== magnetEl || !magnetEl) return;
+        measure();
+        el.style.width = `${box.width}px`;
+        el.style.height = `${box.height}px`;
+        requestAnimationFrame(follow);
+      };
+      requestAnimationFrame(follow);
+    } else if (target && target.matches('[data-brackets]')) {
+      circle();
+      place();
+    }
+  });
 
   // leaving the window hides it, like the system cursor
   document.addEventListener('mouseout', (e) => {
