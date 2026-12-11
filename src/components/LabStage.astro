@@ -141,6 +141,12 @@ import { labSize, stations } from '../data/lab';
     opacity: 0;
     pointer-events: none;
   }
+  /* The still image is the isometric view, but the live drawing opens on the front: with scripts on, keep it
+     hidden while three.js loads (no iso flash) and show it only if WebGL fails. Without scripts it stays. */
+  :global(.js) .lab:not(.is-fallback) .lab__fallback {
+    opacity: 0;
+    transition: none;
+  }
 
   /* overlays */
   .lab__title {
