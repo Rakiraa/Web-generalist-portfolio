@@ -6,7 +6,7 @@ import Icon from './Icon.astro';
 import { labSize, stations } from '../data/lab';
 ---
 
-<section class="lab" aria-label="Lab drawing" data-lab data-view="iso">
+<section class="lab" aria-label="Lab drawing" data-lab data-view="front">
   <img class="lab__fallback" src="/lab/lab-iso.svg" alt="Isometric line drawing of the Lab: one room with a station per interest" width="2400" height="1700" />
   <div class="lab__canvas" data-canvas></div>
 
@@ -17,11 +17,11 @@ import { labSize, stations } from '../data/lab';
   </div>
 
   <div class="lab__switch" role="group" aria-label="Drawing view">
-    <button type="button" data-view="front" aria-pressed="false" aria-label="Front view">
+    <button type="button" data-view="front" aria-pressed="true" aria-label="Front view">
       <Icon name="building" />
       <span class="lab__swtip t-body-compact" aria-hidden="true">Front</span>
     </button>
-    <button type="button" data-view="iso" aria-pressed="true" aria-label="Isometric view">
+    <button type="button" data-view="iso" aria-pressed="false" aria-label="Isometric view">
       <Icon name="cube" />
       <span class="lab__swtip t-body-compact" aria-hidden="true">Isometric</span>
     </button>

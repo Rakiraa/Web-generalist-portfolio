@@ -1,0 +1,163 @@
+---
+// Case studies and featured work: four link cards laid over one shared image (Figma 182:21093).
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import bg from '../assets/work/featured-bg.jpg';
+
+const cards = [
+  { title: 'IBM - International Business Machines', href: 'https://rakiraa.framer.website/featured-works', area: 'a' },
+  { title: 'Accenture Interactive', href: 'https://rakiraa.framer.website/about', area: 'b' },
+  { title: 'Walcraft', href: 'https://rakiraa.framer.website/contact', area: 'c' },
+  { title: 'ESPM', href: 'https://rakiraa.framer.website/featured-works', area: 'd' },
+];
+---
+
+<section class="fw" aria-labelledby="fw-title">
+  <div class="fw__head" data-reveal>
+    <h2 class="fw__title" id="fw-title">Case studies and featured work</h2>
+    <p class="fw__lead mono">
+      Selected case studies and work across product design, design systems, and interactive craft. Focused on turning complex ideas into
+      clear, intuitive digital experiences.
+    </p>
+  </div>
+
+  <div class="fw__grid" data-reveal>
+    <Image class="fw__bg" src={bg} alt="" widths={[768, 1356]} sizes="(max-width: 671px) 100vw, 1504px" loading="lazy" />
+    {
+      cards.map((c) => (
+        <a class={`fw__card fw__card--${c.area}`} href={c.href} target="_blank" rel="noopener">
+          <span class="fw__name t-body-compact">{c.title}</span>
+          <span class="fw__go" aria-hidden="true">
+            <Icon name="arrow--right" />
+          </span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .fw {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: 40px var(--pf-margin);
+  }
+  .fw__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 32px;
+    padding: 0 16px;
+  }
+  .fw__title {
+    font-weight: 300;
+    font-size: 42px;
+    line-height: 48px;
+    color: var(--cds-text-primary);
+  }
+  .fw__lead {
+    max-width: 340px;
+    font-weight: 300;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.32px;
+    color: var(--cds-text-helper);
+  }
+
+  /* one image behind all four cards; the lines between them are the cards' own edges */
+  .fw__grid {
+    --line: rgba(244, 244, 244, 0.5);
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.09fr 1fr 1fr;
+    grid-template-rows: clamp(320px, 35vw, 527px) 124px;
+    grid-template-areas:
+      'a b c'
+      'd d d';
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #6f6f6f;
+    isolation: isolate;
+  }
+  .fw__bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .fw__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #f4f4f4;
+    text-decoration: none;
+    transition: background-color var(--pf-fast) var(--pf-ease-productive);
+  }
+  .fw__card--a { grid-area: a; border-right: 1px solid var(--line); }
+  .fw__card--b { grid-area: b; border-right: 1px solid var(--line); }
+  .fw__card--c { grid-area: c; }
+  .fw__card--d { grid-area: d; border-top: 1px solid var(--line); }
+  .fw__name {
+    padding: 16px 8px 16px 16px;
+  }
+  .fw__go {
+    display: grid;
+    place-items: center;
+    align-self: flex-end;
+    width: 48px;
+    height: 48px;
+    transition: transform 240ms var(--pf-ease-expressive);
+  }
+  .fw__go :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+  .fw__card:hover {
+    background-color: rgba(22, 22, 22, 0.28);
+  }
+  .fw__card:hover .fw__go {
+    transform: translateX(4px);
+  }
+  .fw__card:focus-visible {
+    outline: 2px solid #f4f4f4;
+    outline-offset: -4px;
+  }
+
+  @media (max-width: 1055px) {
+    .fw__head {
+      flex-direction: column;
+      gap: 16px;
+      padding: 0;
+    }
+  }
+  @media (max-width: 671px) {
+    .fw {
+      gap: 24px;
+      padding: 32px var(--pf-margin);
+    }
+    .fw__title {
+      font-size: 24px;
+      line-height: 32px;
+    }
+    .fw__grid {
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(4, 132px);
+      grid-template-areas: 'a' 'b' 'c' 'd';
+    }
+    .fw__card--a,
+    .fw__card--b,
+    .fw__card--c {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .fw__card--d {
+      border-top: 0;
+    }
+  }
+</style>

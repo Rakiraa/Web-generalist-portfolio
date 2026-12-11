@@ -71,10 +71,11 @@ export async function mountLabStage(root: HTMLElement, stations: Station[]): Pro
 
   let W = 1, H = 1;
   const mobile = () => W < 672;
-  let view: View = 'iso';
+  // every visit opens on the front elevation; the iso view is one click away
+  let view: View = 'front';
   let hovered: string | null = null;
   let selected: string | null = null;
-  const cam: Cam = { dir: DIRS.iso.clone(), target: new THREE.Vector3(), ppm: 50 };
+  const cam: Cam = { dir: DIRS.front.clone(), target: new THREE.Vector3(), ppm: 50 };
   let fitPpm = 50;
 
   // ---------- camera
@@ -551,7 +552,8 @@ export async function mountLabStage(root: HTMLElement, stations: Station[]): Pro
 
   root.classList.add('is-ready');
   resize();
-  setView('iso');
+  // resize() already framed the front view; just draw the scale bar in, as a view switch would
+  scaleBar.classList.add('is-drawing');
 
   return {
     hover,
