@@ -21,6 +21,10 @@ export type CaseStudy = {
   locked: boolean;
   /** section names shown, blurred, under the lock: structure only, never content */
   lockedOutline?: string[];
+  /** cover image or poster for the modal and case page; falls back to the shared Work image */
+  cover?: ImageMetadata;
+  /** index of the fact shown large in the company modal (default 0) */
+  keyFact?: number;
 };
 
 export type CompanyId = 'ibm' | 'accenture' | 'walcraft' | 'espm';
@@ -44,6 +48,7 @@ export const cases: CaseStudy[] = [
     role: 'Visual design and interaction lead, IBM.com Design-Led Innovation squad',
     scope: ['Audit', 'Prototyping', 'Component design', 'Usability testing', 'Handoff'],
     lead: 'IBM.com is built on Carbon components that were designed desktop first. Our squad audited the live site on mobile, fixed what was quick to fix, then rebuilt the components that mattered most and tested them with users.',
+    keyFact: 2,
     facts: [
       { figure: '27', text: 'Mobile prototypes.' },
       { figure: '90+', text: 'Carbon component variations.' },

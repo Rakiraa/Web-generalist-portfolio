@@ -1,13 +1,15 @@
 ---
 // Case studies and featured work: four company cards over one shared image (Figma 182:21093). Each card opens a
-// modal that steps through that company's case studies; without scripts it links to the first case.
+// company modal (Figma V5 · C Cinematic): the case title sits over its cover, and a strip of thumbnails switches
+// between the company's cases. Without scripts the card links to the company's first case.
 import { Image } from 'astro:assets';
 import Icon from './Icon.astro';
-import Tag from './Tag.astro';
 import bg from '../assets/work/featured-bg.jpg';
 import { casesFor, companies } from '../data/cases';
 
 const areas = ['a', 'b', 'c', 'd'];
+// until each case has its own cover, the shared Work image stands in, framed differently per case
+const crops = ['50% 30%', '20% 60%', '80% 45%'];
 const cards = companies.map((co, i) => ({ ...co, area: areas[i], list: casesFor(co.id) }));
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
@@ -40,67 +42,104 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
   {
     cards.map((c) => (
-      <dialog class="cm" data-dialog={c.id} aria-labelledby={`cm-${c.id}`}>
+      <dialog class="cm" data-dialog={c.id} aria-labelledby={`cm-${c.id}`} data-count={c.list.length}>
         <div class="cm__shell">
-          <header class="cm__head">
-            <div>
-              <p class="mono t-label c-link" id={`cm-${c.id}`}>
-                {c.name.toUpperCase()}
-              </p>
-              <p class="t-label c-helper">{c.blurb}</p>
-            </div>
-            <button class="cm__close" type="button" data-close aria-label="Close">
-              <Icon name="close" size={20} />
-            </button>
-          </header>
-
-          <div class="cm__slides">
+          <div class="cm__stage" data-stage>
             {c.list.map((k, i) => (
               <article class="cm__slide" data-slide={i} hidden={i !== 0} aria-roledescription="slide" aria-label={`${i + 1} of ${c.list.length}`}>
-                <p class="mono t-label c-helper">
-                  {k.year} · {k.type}
-                </p>
-                <h3 class="cm__title">{k.title}</h3>
-                <p class="cm__lead">{k.lead}</p>
-                {k.facts.length > 0 && (
-                  <ul class="cm__facts">
-                    {k.facts.slice(0, 3).map((f) => (
-                      <li>
-                        <span class="cm__figure">{f.figure}</span>
-                        <span class="t-label c-helper">{f.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div class="cm__foot">
-                  {k.locked ? <Tag label="NDA · teaser" icon="locked" tone="yellow" /> : <Tag label="Public" icon="dot-mark" tone="green" />}
-                  <a class="cm__open t-body-compact" href={`/work/${k.slug}/`}>
-                    Open case study <Icon name="arrow--right" />
-                  </a>
+                <Image
+                  class="cm__cover"
+                  src={k.cover ?? bg}
+                  alt=""
+                  widths={[768, 1356]}
+                  sizes="(max-width: 671px) 100vw, 1216px"
+                  loading="lazy"
+                  style={k.cover ? undefined : `object-position: ${crops[i % crops.length]}`}
+                />
+                <div class="cm__over">
+                  <div class="cm__text">
+                    <p class="cm__eyebrow mono">
+                      {c.list.length > 1 && (
+                        <span class="cm__count">
+                          {pad(i + 1)} / {pad(c.list.length)} ·
+                        </span>
+                      )}
+                      <span>
+                        {k.year} · {k.type}
+                      </span>
+                    </p>
+                    <h3 class="cm__title">{k.title}</h3>
+                    <p class="cm__lead">{k.lead}</p>
+                  </div>
+                  {k.facts[k.keyFact ?? 0] && (
+                    <div class="cm__fig">
+                      <span class="cm__figure">{k.facts[k.keyFact ?? 0].figure}</span>
+                      <span class="cm__figtext mono">{k.facts[k.keyFact ?? 0].text}</span>
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
+            <header class="cm__bar">
+              <div class="cm__co">
+                <p class="cm__name" id={`cm-${c.id}`}>
+                  {c.name}
+                </p>
+                <p class="mono cm__sub">
+                  {c.list.length} case {c.list.length === 1 ? 'study' : 'studies'}
+                </p>
+              </div>
+              <button class="cm__close" type="button" data-close aria-label="Close">
+                <Icon name="close" size={20} />
+              </button>
+            </header>
           </div>
 
-          {c.list.length > 1 && (
-            <nav class="cm__nav" aria-label={`${c.name} case studies`}>
-              <button class="cm__step" type="button" data-step="-1" aria-label="Previous case">
-                <Icon name="chevron--left" />
-              </button>
-              <ol class="cm__dots">
+          <div class="cm__strip">
+            {c.list.length > 1 && (
+              <nav class="cm__thumbs" aria-label={`${c.name} case studies`}>
                 {c.list.map((k, i) => (
-                  <li>
-                    <button class="cm__dot" type="button" data-go={i} aria-label={`Case ${i + 1}: ${k.title}`} aria-current={i === 0 ? 'true' : undefined}>
-                      <span class="mono t-label">{pad(i + 1)}</span>
-                    </button>
-                  </li>
+                  <button class="cm__thumb" type="button" data-go={i} aria-current={i === 0 ? 'true' : undefined}>
+                    <Image
+                      class="cm__thumbimg"
+                      src={k.cover ?? bg}
+                      alt=""
+                      widths={[240]}
+                      sizes="120px"
+                      loading="lazy"
+                      style={k.cover ? undefined : `object-position: ${crops[i % crops.length]}`}
+                    />
+                    <span class="cm__thumbtext">
+                      <span class="mono cm__thumbmeta">
+                        {pad(i + 1)} · {k.year}
+                      </span>
+                      <span class="cm__thumbtitle">{k.title}</span>
+                    </span>
+                  </button>
                 ))}
-              </ol>
-              <button class="cm__step" type="button" data-step="1" aria-label="Next case">
-                <Icon name="chevron--right" />
-              </button>
-            </nav>
-          )}
+              </nav>
+            )}
+            <div class="cm__cta">
+              {c.list.map((k, i) => (
+                <div class="cm__ctaslot" data-cta={i} hidden={i !== 0}>
+                  <a class="cm__open" href={`/work/${k.slug}/`}>
+                    <span>Open case study</span>
+                    <Icon name="arrow--right" />
+                  </a>
+                  <p class="cm__note">
+                    {k.locked ? (
+                      <>
+                        <Icon name="locked" />
+                        <span>Full case under NDA</span>
+                      </>
+                    ) : (
+                      <span>Public case study</span>
+                    )}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </dialog>
     ))
@@ -114,12 +153,15 @@ const pad = (n: number) => String(n).padStart(2, '0');
       const dialog = document.querySelector<HTMLDialogElement>(`[data-dialog="${card.dataset.open}"]`);
       if (!dialog) return;
       const slides = [...dialog.querySelectorAll<HTMLElement>('[data-slide]')];
-      const dots = [...dialog.querySelectorAll<HTMLButtonElement>('[data-go]')];
+      const ctas = [...dialog.querySelectorAll<HTMLElement>('[data-cta]')];
+      const thumbs = [...dialog.querySelectorAll<HTMLButtonElement>('[data-go]')];
       let at = 0;
       const show = (i: number) => {
         at = (i + slides.length) % slides.length;
         slides.forEach((s, j) => (s.hidden = j !== at));
-        dots.forEach((d, j) => (j === at ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+        ctas.forEach((s, j) => (s.hidden = j !== at));
+        thumbs.forEach((t, j) => (j === at ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current')));
+        thumbs[at]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       };
       card.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return; // let new-tab clicks through
@@ -132,13 +174,26 @@ const pad = (n: number) => String(n).padStart(2, '0');
       dialog.addEventListener('click', (e) => {
         if (e.target === dialog) dialog.close();
       });
-      dialog.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => show(at + Number(b.dataset.step))));
-      dots.forEach((d) => d.addEventListener('click', () => show(Number(d.dataset.go))));
+      thumbs.forEach((t) => t.addEventListener('click', () => show(Number(t.dataset.go))));
       dialog.addEventListener('keydown', (e) => {
         if (slides.length < 2) return;
         if (e.key === 'ArrowRight') show(at + 1);
         if (e.key === 'ArrowLeft') show(at - 1);
       });
+      // swipe the cover to change case on touch screens
+      const stage = dialog.querySelector<HTMLElement>('[data-stage]');
+      let x0: number | null = null;
+      stage?.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+      stage?.addEventListener(
+        'touchend',
+        (e) => {
+          if (x0 === null || slides.length < 2) return;
+          const dx = e.changedTouches[0].clientX - x0;
+          x0 = null;
+          if (Math.abs(dx) > 48) show(at + (dx < 0 ? 1 : -1));
+        },
+        { passive: true },
+      );
       // leaving for a case page: close first so the page swap does not carry an open modal
       dialog.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => dialog.close()));
     });
@@ -238,158 +293,320 @@ const pad = (n: number) => String(n).padStart(2, '0');
     outline-offset: -4px;
   }
 
-  /* ---------- company modal */
+  /* ---------- company modal (Figma V5 · C Cinematic) */
   .cm {
-    width: min(720px, calc(100vw - 32px));
+    width: min(1216px, calc(100vw - 64px));
     max-width: none;
     max-height: calc(100vh - 64px);
     margin: auto;
     padding: 0;
-    border: 1px solid var(--cds-border-subtle-00);
+    overflow: hidden;
+    border: 1px solid var(--cds-border-subtle-01, #393939);
     background: var(--cds-background);
     color: var(--cds-text-primary);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
   }
   .cm::backdrop {
-    background: rgba(22, 22, 22, 0.6);
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
   }
   .cm[open] {
-    animation: cm-in 240ms var(--pf-ease-expressive);
+    animation: cm-in 320ms var(--pf-ease-expressive);
   }
   @keyframes cm-in {
-    from { opacity: 0; transform: translateY(16px); }
+    from { opacity: 0; transform: translateY(16px) scale(0.99); }
   }
   .cm__shell {
     display: flex;
     flex-direction: column;
+    max-height: calc(100vh - 66px);
   }
-  .cm__head {
+
+  /* stage: the cover fills it, the title and lead figure sit over a scrim */
+  .cm__stage {
+    position: relative;
+    height: clamp(400px, 60vh, 576px);
+    flex-shrink: 1;
+    min-height: 320px;
+    overflow: hidden;
+    background: #262626;
+    color: #fff;
+  }
+  .cm__slide {
+    position: absolute;
+    inset: 0;
+  }
+  .cm__slide[hidden] {
+    display: none;
+  }
+  .cm__slide:not([hidden]) {
+    animation: cm-fade 360ms var(--pf-ease-productive);
+  }
+  @keyframes cm-fade {
+    from { opacity: 0; }
+  }
+  .cm__slide:not([hidden]) .cm__cover {
+    animation: cm-zoom 1200ms var(--pf-ease-expressive);
+  }
+  @keyframes cm-zoom {
+    from { transform: scale(1.04); }
+  }
+  .cm__cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .cm__slide::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 120px),
+      linear-gradient(to top, #161616 0, rgba(22, 22, 22, 0.72) 30%, transparent 64%);
+  }
+  .cm__over {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    bottom: 40px;
+    z-index: 1;
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
-    padding: 16px 0 16px 24px;
-    border-bottom: 1px solid var(--cds-border-subtle-00);
+    align-items: flex-end;
+    gap: 64px;
   }
-  .cm__head > div {
+  .cm__text {
     display: flex;
     flex-direction: column;
+    gap: 16px;
+    max-width: 760px;
+  }
+  .cm__eyebrow {
+    display: flex;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.32px;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .cm__count {
+    color: #78a9ff;
+  }
+  .cm__title {
+    font-weight: 300;
+    font-size: clamp(32px, 3.4vw, 48px);
+    line-height: 1.17;
+    text-wrap: balance;
+  }
+  .cm__lead {
+    max-width: 620px;
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 24px;
+    color: rgba(255, 255, 255, 0.8);
+  }
+  .cm__fig {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     gap: 4px;
+    flex-shrink: 0;
+    max-width: 260px;
+    text-align: right;
+  }
+  .cm__figure {
+    font-weight: 300;
+    font-size: clamp(48px, 5vw, 68px);
+    line-height: 1.06;
+  }
+  .cm__figtext {
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.32px;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .cm__bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 12px 12px 40px;
+  }
+  .cm__name {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .cm__sub {
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.32px;
+    color: rgba(255, 255, 255, 0.72);
   }
   .cm__close {
     display: grid;
     place-items: center;
     width: 48px;
     height: 48px;
-    margin-top: -16px;
     border: 0;
     background: none;
-    color: var(--cds-icon-primary);
+    color: #fff;
     cursor: pointer;
+    transition: background-color var(--pf-fast) var(--pf-ease-productive);
   }
   .cm__close:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .cm__close:focus-visible,
+  .cm__thumb:focus-visible,
+  .cm__open:focus-visible {
+    outline: 2px solid var(--cds-focus, #fff);
+    outline-offset: -2px;
+  }
+
+  /* strip: one thumbnail per case, then the call to action */
+  .cm__strip {
+    display: flex;
+    border-top: 1px solid var(--cds-border-subtle-00);
+  }
+  .cm__thumbs {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+  .cm__thumb {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 16px;
+    border: 0;
+    border-right: 1px solid var(--cds-border-subtle-00);
+    background: none;
+    color: var(--cds-text-secondary);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--pf-fast) var(--pf-ease-productive);
+  }
+  .cm__thumb::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--cds-border-interactive, #4589ff);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 320ms var(--pf-ease-expressive);
+  }
+  .cm__thumb:hover {
     background: var(--cds-layer-hover-01, rgba(141, 141, 141, 0.16));
   }
-  .cm__slide {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 32px 24px;
-    min-height: 360px;
+  .cm__thumb[aria-current='true'] {
+    background: var(--cds-layer-01);
+    color: var(--cds-text-primary);
   }
-  .cm__slide[hidden] {
-    display: none;
+  .cm__thumb[aria-current='true']::before {
+    transform: scaleX(1);
   }
-  .cm__slide:not([hidden]) {
-    animation: cm-slide 240ms var(--pf-ease-productive);
+  .cm__thumbimg {
+    width: 96px;
+    height: 64px;
+    flex-shrink: 0;
+    object-fit: cover;
+    opacity: 0.6;
+    filter: grayscale(0.6);
+    transition: opacity var(--pf-fast) var(--pf-ease-productive), filter var(--pf-fast) var(--pf-ease-productive);
   }
-  @keyframes cm-slide {
-    from { opacity: 0; transform: translateX(12px); }
+  .cm__thumb[aria-current='true'] .cm__thumbimg,
+  .cm__thumb:hover .cm__thumbimg {
+    opacity: 1;
+    filter: none;
   }
-  .cm__title {
-    font-weight: 300;
-    font-size: 32px;
-    line-height: 40px;
-  }
-  .cm__lead {
-    font-weight: 300;
-    font-size: 16px;
-    line-height: 24px;
-    color: var(--cds-text-secondary);
-  }
-  .cm__facts {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-  }
-  .cm__facts li {
+  .cm__thumbtext {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    border-top: 1px solid var(--cds-border-subtle-00);
-    padding-top: 8px;
+    min-width: 0;
   }
-  .cm__figure {
-    font-weight: 300;
-    font-size: 28px;
-    line-height: 36px;
+  .cm__thumbmeta {
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.32px;
+    color: var(--cds-text-helper);
   }
-  .cm__foot {
+  .cm__thumb[aria-current='true'] .cm__thumbmeta {
+    color: var(--cds-link-primary);
+  }
+  .cm__thumbtitle {
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .cm__cta {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    margin-left: auto;
+  }
+  .cm__ctaslot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cm__ctaslot[hidden] {
+    display: none;
+  }
+  .cm__open {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    margin-top: auto;
-    padding-top: 8px;
-  }
-  .cm__open {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    gap: 32px;
+    width: 224px;
     height: 48px;
     padding: 0 16px;
     background: var(--cds-button-primary, #0f62fe);
     color: #fff;
+    font-size: 14px;
+    letter-spacing: 0.16px;
     text-decoration: none;
+    transition: background-color var(--pf-fast) var(--pf-ease-productive);
+  }
+  .cm__open :global(svg) {
+    transition: transform 240ms var(--pf-ease-expressive);
   }
   .cm__open:hover {
     background: var(--cds-button-primary-hover, #0050e6);
   }
-  .cm__nav {
+  .cm__open:hover :global(svg) {
+    transform: translateX(4px);
+  }
+  .cm__note {
     display: flex;
     align-items: center;
-    border-top: 1px solid var(--cds-border-subtle-00);
-  }
-  .cm__step {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 0;
-    background: none;
-    color: var(--cds-icon-primary);
-    cursor: pointer;
-  }
-  .cm__step:hover,
-  .cm__dot:hover {
-    background: var(--cds-layer-hover-01, rgba(141, 141, 141, 0.16));
-  }
-  .cm__dots {
-    display: flex;
-    flex: 1;
-    justify-content: center;
-  }
-  .cm__dot {
-    height: 48px;
-    padding: 0 12px;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: none;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
     color: var(--cds-text-helper);
-    cursor: pointer;
   }
-  .cm__dot[aria-current='true'] {
-    color: var(--cds-text-primary);
-    border-bottom-color: var(--cds-border-interactive, #4589ff);
+
+  @media (prefers-reduced-motion: reduce) {
+    .cm[open],
+    .cm__slide:not([hidden]),
+    .cm__slide:not([hidden]) .cm__cover {
+      animation: none;
+    }
   }
 
   @media (max-width: 1055px) {
@@ -397,6 +614,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
       flex-direction: column;
       gap: 16px;
       padding: 0;
+    }
+    .cm__fig {
+      display: none;
+    }
+    .cm__thumbimg {
+      display: none;
     }
   }
   @media (max-width: 671px) {
@@ -422,26 +645,96 @@ const pad = (n: number) => String(n).padStart(2, '0');
     .fw__card--d {
       border-top: 0;
     }
-    .cm__slide {
-      padding: 24px 16px;
+
+    /* full screen: cover on top, thumbnails scroll sideways, the button stays at the bottom */
+    .cm {
+      width: 100vw;
+      height: 100dvh;
+      max-height: none;
+      border: 0;
+    }
+    .cm__shell {
+      height: 100%;
+      max-height: none;
+    }
+    .cm__stage {
+      flex: 1;
+      height: auto;
       min-height: 0;
     }
-    .cm__head {
-      padding-left: 16px;
+    .cm__bar {
+      padding: 8px 0 8px 16px;
+    }
+    .cm__over {
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+    }
+    .cm__text {
+      gap: 12px;
     }
     .cm__title {
-      font-size: 24px;
-      line-height: 32px;
+      font-size: 28px;
+      line-height: 36px;
     }
-    .cm__facts {
-      grid-template-columns: 1fr 1fr;
+    .cm__lead {
+      font-size: 14px;
+      line-height: 20px;
     }
-    .cm__foot {
+    .cm__strip {
+      flex-direction: column;
+    }
+    .cm__thumbs {
+      gap: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 16px;
+      scrollbar-width: none;
+    }
+    .cm__thumb {
+      flex: 0 0 152px;
       flex-direction: column;
       align-items: stretch;
+      gap: 8px;
+      padding: 0 0 10px;
+      border-right: 0;
+      border-bottom: 1px solid var(--cds-border-subtle-00);
+      scroll-snap-align: start;
+    }
+    .cm__thumb::before {
+      top: auto;
+      bottom: -1px;
+      height: 2px;
+    }
+    .cm__thumb[aria-current='true'] {
+      background: none;
+    }
+    .cm__thumbimg {
+      display: block;
+      width: 100%;
+      height: 84px;
+    }
+    .cm__cta {
+      margin: 0;
+      padding: 12px 16px;
+      border-top: 1px solid var(--cds-border-subtle-00);
+    }
+    .cm__ctaslot {
+      flex: 1;
+      flex-direction: row-reverse;
+      align-items: center;
+      gap: 12px;
+    }
+    .cm__ctaslot:not([hidden]) {
+      display: flex;
     }
     .cm__open {
-      justify-content: space-between;
+      flex: 1;
+      width: auto;
+    }
+    .cm__note span {
+      display: none;
     }
   }
 </style>
