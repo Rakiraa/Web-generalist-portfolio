@@ -8,7 +8,11 @@ export const site = {
     'Rafael Akira is a systems thinker and designer based in São Paulo, with ten years across brand expression, craft and design systems. Currently at IBM.',
   email: 'rakira.design@protonmail.com',
   npx: 'npx rafael-akira-md',
-  availability: 'Open to senior / lead design roles and selected independent projects. [confirm wording]',
+  availability: 'Open to senior / lead design roles and selected independent projects.', // TODO: confirm wording
+  // NDA cases: SHA-256 (hex) of the access password. Empty = no password yet, so every try is refused.
+  // A correct password opens /private/<slug>/, the path to put behind Cloudflare Access for the full case.
+  // A password checked in the browser only gates a link; it never protects content, so none ships in the page.
+  ndaPasswordSha256: '',
 };
 
 // Footer contact links (desktop list and mobile line)

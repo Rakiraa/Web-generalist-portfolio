@@ -1,15 +1,15 @@
 ---
-// Case studies and featured work: four link cards laid over one shared image (Figma 182:21093).
+// Case studies and featured work: four company cards over one shared image (Figma 182:21093). Each card opens a
+// modal that steps through that company's case studies; without scripts it links to the first case.
 import { Image } from 'astro:assets';
 import Icon from './Icon.astro';
+import Tag from './Tag.astro';
 import bg from '../assets/work/featured-bg.jpg';
+import { casesFor, companies } from '../data/cases';
 
-const cards = [
-  { title: 'IBM - International Business Machines', href: 'https://rakiraa.framer.website/featured-works', area: 'a' },
-  { title: 'Accenture Interactive', href: 'https://rakiraa.framer.website/about', area: 'b' },
-  { title: 'Walcraft', href: 'https://rakiraa.framer.website/contact', area: 'c' },
-  { title: 'ESPM', href: 'https://rakiraa.framer.website/featured-works', area: 'd' },
-];
+const areas = ['a', 'b', 'c', 'd'];
+const cards = companies.map((co, i) => ({ ...co, area: areas[i], list: casesFor(co.id) }));
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <section class="fw" aria-labelledby="fw-title">
@@ -25,17 +25,126 @@ const cards = [
     <Image class="fw__bg" src={bg} alt="" widths={[768, 1356]} sizes="(max-width: 671px) 100vw, 1504px" loading="lazy" />
     {
       cards.map((c) => (
-        <a class={`fw__card fw__card--${c.area}`} href={c.href} target="_blank" rel="noopener">
-          <span class="fw__name t-body-compact">{c.title}</span>
+        <a class={`fw__card fw__card--${c.area}`} href={`/work/${c.list[0].slug}/`} data-open={c.id} aria-haspopup="dialog">
+          <span class="fw__name t-body-compact">{c.card}</span>
           <span class="fw__go" aria-hidden="true">
             <Icon name="arrow--right" />
           </span>
-          <span class="sr-only">(opens in a new tab)</span>
+          <span class="sr-only">
+            {c.list.length} case {c.list.length === 1 ? 'study' : 'studies'}
+          </span>
         </a>
       ))
     }
   </div>
+
+  {
+    cards.map((c) => (
+      <dialog class="cm" data-dialog={c.id} aria-labelledby={`cm-${c.id}`}>
+        <div class="cm__shell">
+          <header class="cm__head">
+            <div>
+              <p class="mono t-label c-link" id={`cm-${c.id}`}>
+                {c.name.toUpperCase()}
+              </p>
+              <p class="t-label c-helper">{c.blurb}</p>
+            </div>
+            <button class="cm__close" type="button" data-close aria-label="Close">
+              <Icon name="close" size={20} />
+            </button>
+          </header>
+
+          <div class="cm__slides">
+            {c.list.map((k, i) => (
+              <article class="cm__slide" data-slide={i} hidden={i !== 0} aria-roledescription="slide" aria-label={`${i + 1} of ${c.list.length}`}>
+                <p class="mono t-label c-helper">
+                  {k.year} · {k.type}
+                </p>
+                <h3 class="cm__title">{k.title}</h3>
+                <p class="cm__lead">{k.lead}</p>
+                {k.facts.length > 0 && (
+                  <ul class="cm__facts">
+                    {k.facts.slice(0, 3).map((f) => (
+                      <li>
+                        <span class="cm__figure">{f.figure}</span>
+                        <span class="t-label c-helper">{f.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div class="cm__foot">
+                  {k.locked ? <Tag label="NDA · teaser" icon="locked" tone="yellow" /> : <Tag label="Public" icon="dot-mark" tone="green" />}
+                  <a class="cm__open t-body-compact" href={`/work/${k.slug}/`}>
+                    Open case study <Icon name="arrow--right" />
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {c.list.length > 1 && (
+            <nav class="cm__nav" aria-label={`${c.name} case studies`}>
+              <button class="cm__step" type="button" data-step="-1" aria-label="Previous case">
+                <Icon name="chevron--left" />
+              </button>
+              <ol class="cm__dots">
+                {c.list.map((k, i) => (
+                  <li>
+                    <button class="cm__dot" type="button" data-go={i} aria-label={`Case ${i + 1}: ${k.title}`} aria-current={i === 0 ? 'true' : undefined}>
+                      <span class="mono t-label">{pad(i + 1)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <button class="cm__step" type="button" data-step="1" aria-label="Next case">
+                <Icon name="chevron--right" />
+              </button>
+            </nav>
+          )}
+        </div>
+      </dialog>
+    ))
+  }
 </section>
+
+<script>
+  const init = () => {
+    document.querySelectorAll<HTMLAnchorElement>('.fw__card[data-open]:not([data-bound])').forEach((card) => {
+      card.dataset.bound = '';
+      const dialog = document.querySelector<HTMLDialogElement>(`[data-dialog="${card.dataset.open}"]`);
+      if (!dialog) return;
+      const slides = [...dialog.querySelectorAll<HTMLElement>('[data-slide]')];
+      const dots = [...dialog.querySelectorAll<HTMLButtonElement>('[data-go]')];
+      let at = 0;
+      const show = (i: number) => {
+        at = (i + slides.length) % slides.length;
+        slides.forEach((s, j) => (s.hidden = j !== at));
+        dots.forEach((d, j) => (j === at ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+      };
+      card.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return; // let new-tab clicks through
+        e.preventDefault();
+        show(0);
+        dialog.showModal();
+      });
+      dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
+      // a click on the backdrop (the dialog box itself, outside the shell) closes it
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+      dialog.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => show(at + Number(b.dataset.step))));
+      dots.forEach((d) => d.addEventListener('click', () => show(Number(d.dataset.go))));
+      dialog.addEventListener('keydown', (e) => {
+        if (slides.length < 2) return;
+        if (e.key === 'ArrowRight') show(at + 1);
+        if (e.key === 'ArrowLeft') show(at - 1);
+      });
+      // leaving for a case page: close first so the page swap does not carry an open modal
+      dialog.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => dialog.close()));
+    });
+  };
+  document.addEventListener('astro:page-load', init);
+</script>
 
 <style>
   .fw {
@@ -129,6 +238,160 @@ const cards = [
     outline-offset: -4px;
   }
 
+  /* ---------- company modal */
+  .cm {
+    width: min(720px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100vh - 64px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--cds-border-subtle-00);
+    background: var(--cds-background);
+    color: var(--cds-text-primary);
+  }
+  .cm::backdrop {
+    background: rgba(22, 22, 22, 0.6);
+  }
+  .cm[open] {
+    animation: cm-in 240ms var(--pf-ease-expressive);
+  }
+  @keyframes cm-in {
+    from { opacity: 0; transform: translateY(16px); }
+  }
+  .cm__shell {
+    display: flex;
+    flex-direction: column;
+  }
+  .cm__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 0 16px 24px;
+    border-bottom: 1px solid var(--cds-border-subtle-00);
+  }
+  .cm__head > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cm__close {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-top: -16px;
+    border: 0;
+    background: none;
+    color: var(--cds-icon-primary);
+    cursor: pointer;
+  }
+  .cm__close:hover {
+    background: var(--cds-layer-hover-01, rgba(141, 141, 141, 0.16));
+  }
+  .cm__slide {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 32px 24px;
+    min-height: 360px;
+  }
+  .cm__slide[hidden] {
+    display: none;
+  }
+  .cm__slide:not([hidden]) {
+    animation: cm-slide 240ms var(--pf-ease-productive);
+  }
+  @keyframes cm-slide {
+    from { opacity: 0; transform: translateX(12px); }
+  }
+  .cm__title {
+    font-weight: 300;
+    font-size: 32px;
+    line-height: 40px;
+  }
+  .cm__lead {
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--cds-text-secondary);
+  }
+  .cm__facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .cm__facts li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-top: 1px solid var(--cds-border-subtle-00);
+    padding-top: 8px;
+  }
+  .cm__figure {
+    font-weight: 300;
+    font-size: 28px;
+    line-height: 36px;
+  }
+  .cm__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .cm__open {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 16px;
+    background: var(--cds-button-primary, #0f62fe);
+    color: #fff;
+    text-decoration: none;
+  }
+  .cm__open:hover {
+    background: var(--cds-button-primary-hover, #0050e6);
+  }
+  .cm__nav {
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--cds-border-subtle-00);
+  }
+  .cm__step {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background: none;
+    color: var(--cds-icon-primary);
+    cursor: pointer;
+  }
+  .cm__step:hover,
+  .cm__dot:hover {
+    background: var(--cds-layer-hover-01, rgba(141, 141, 141, 0.16));
+  }
+  .cm__dots {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+  }
+  .cm__dot {
+    height: 48px;
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--cds-text-helper);
+    cursor: pointer;
+  }
+  .cm__dot[aria-current='true'] {
+    color: var(--cds-text-primary);
+    border-bottom-color: var(--cds-border-interactive, #4589ff);
+  }
+
   @media (max-width: 1055px) {
     .fw__head {
       flex-direction: column;
@@ -158,6 +421,27 @@ const cards = [
     }
     .fw__card--d {
       border-top: 0;
+    }
+    .cm__slide {
+      padding: 24px 16px;
+      min-height: 0;
+    }
+    .cm__head {
+      padding-left: 16px;
+    }
+    .cm__title {
+      font-size: 24px;
+      line-height: 32px;
+    }
+    .cm__facts {
+      grid-template-columns: 1fr 1fr;
+    }
+    .cm__foot {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .cm__open {
+      justify-content: space-between;
     }
   }
 </style>

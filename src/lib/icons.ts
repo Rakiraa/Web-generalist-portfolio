@@ -1,5 +1,11 @@
 // Carbon icons, rendered to inline SVG at build time (no client JS).
+import arrowLeft16 from '@carbon/icons/es/arrow--left/16.js';
 import arrowRight16 from '@carbon/icons/es/arrow--right/16.js';
+import chevronLeft16 from '@carbon/icons/es/chevron--left/16.js';
+import chevronRight16 from '@carbon/icons/es/chevron--right/16.js';
+import close20 from '@carbon/icons/es/close/20.js';
+import email16 from '@carbon/icons/es/email/16.js';
+import locked20 from '@carbon/icons/es/locked/20.js';
 import building16 from '@carbon/icons/es/building/16.js';
 import bullhorn16 from '@carbon/icons/es/bullhorn/16.js';
 import chemistry16 from '@carbon/icons/es/chemistry/16.js';
@@ -29,7 +35,13 @@ import visualInspection16 from '@carbon/icons/es/visual-inspection/16.js';
 type IconNode = { elem: string; attrs?: Record<string, string | number>; content?: IconNode[] };
 
 const ICONS: Record<string, IconNode> = {
+  'arrow--left/16': arrowLeft16,
   'arrow--right/16': arrowRight16,
+  'chevron--left/16': chevronLeft16,
+  'chevron--right/16': chevronRight16,
+  'close/20': close20,
+  'email/16': email16,
+  'locked/20': locked20,
   'building/16': building16,
   'bullhorn/16': bullhorn16,
   'chemistry/16': chemistry16,

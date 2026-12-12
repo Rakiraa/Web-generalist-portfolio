@@ -61,7 +61,8 @@ const dIcon = Object.fromEntries(disciplines.map((d) => [d.id, d]));
                 </span>
               ))}
             </span>
-            <span class="row__client mono t-label">{p.client}</span>
+            {/* client names still to fill in the data ('[for whom]') stay hidden instead of showing the placeholder */}
+            <span class="row__client mono t-label">{p.client.startsWith('[') ? '' : p.client}</span>
           </span>
           <span class="row__tags">
             <Tag label={p.type} icon={workTypeIcon[p.type]} tone="blue" />

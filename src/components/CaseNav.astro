@@ -1,0 +1,130 @@
+---
+// Navigation between the case studies of one company: compact (counter with previous/next) or the full list.
+import Icon from './Icon.astro';
+import { casesFor, type CompanyId } from '../data/cases';
+
+interface Props {
+  company: CompanyId;
+  current: number;
+  compact?: boolean;
+}
+
+const { company, current, compact = false } = Astro.props;
+const list = casesFor(company);
+const prev = list[(current - 1 + list.length) % list.length];
+const next = list[(current + 1) % list.length];
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+{
+  compact ? (
+    <nav class="cn cn--compact" aria-label="Case studies from this company">
+      <a class="cn__step" href={`/work/${prev.slug}/`} aria-label={`Previous case: ${prev.title}`}>
+        <Icon name="chevron--left" />
+      </a>
+      <span class="mono t-label c-helper">
+        {pad(current + 1)} / {pad(list.length)}
+      </span>
+      <a class="cn__step" href={`/work/${next.slug}/`} aria-label={`Next case: ${next.title}`}>
+        <Icon name="chevron--right" />
+      </a>
+    </nav>
+  ) : (
+    <nav class="cn" aria-label="Case studies from this company">
+      <ol class="cn__list">
+        {list.map((c, i) => (
+          <li>
+            <a class="cn__item" href={`/work/${c.slug}/`} aria-current={i === current ? 'page' : undefined}>
+              <span class="mono t-label c-helper">{pad(i + 1)}</span>
+              <span class="cn__title">{c.title}</span>
+              <span class="cn__meta mono t-label c-helper">
+                {c.locked && <Icon name="locked" />}
+                {c.year}
+              </span>
+              <span class="cn__go" aria-hidden="true">
+                <Icon name="arrow--right" />
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+<style>
+  .cn--compact {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cn__step {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    color: var(--cds-icon-primary);
+    border: 1px solid var(--cds-border-subtle-00);
+    transition: background-color var(--pf-fast) var(--pf-ease-productive);
+  }
+  .cn__step:hover {
+    background: var(--cds-layer-hover-01, rgba(141, 141, 141, 0.16));
+  }
+  .cn--compact .t-label {
+    padding: 0 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cn__list {
+    display: flex;
+    flex-direction: column;
+  }
+  .cn__item {
+    display: grid;
+    grid-template-columns: 48px 1fr auto 32px;
+    align-items: center;
+    gap: 16px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--cds-border-subtle-00);
+    color: var(--cds-text-primary);
+    text-decoration: none;
+    transition: background-color var(--pf-fast) var(--pf-ease-productive);
+  }
+  .cn__item:hover {
+    background: var(--cds-layer-hover-01, rgba(141, 141, 141, 0.16));
+  }
+  .cn__item[aria-current='page'] {
+    color: var(--cds-text-secondary);
+  }
+  .cn__item[aria-current='page'] .cn__go {
+    visibility: hidden;
+  }
+  .cn__item > .mono:first-child {
+    padding-left: 16px;
+  }
+  .cn__title {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .cn__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cn__go {
+    display: grid;
+    place-items: center;
+  }
+  @media (max-width: 671px) {
+    .cn__item {
+      grid-template-columns: 32px 1fr 24px;
+      padding: 12px 0;
+    }
+    .cn__item > .mono:first-child {
+      padding-left: 0;
+    }
+    .cn__meta {
+      display: none;
+    }
+  }
+</style>

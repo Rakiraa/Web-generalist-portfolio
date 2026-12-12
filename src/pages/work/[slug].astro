@@ -1,0 +1,513 @@
+---
+// One case study. Open cases tell the whole story; NDA cases show the teaser, then a blurred, locked area.
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import Tag from '../../components/Tag.astro';
+import CaseNav from '../../components/CaseNav.astro';
+import { cases, casesFor, companyOf, type CaseStudy } from '../../data/cases';
+import { site } from '../../data/site';
+import cover from '../../assets/work/featured-bg.jpg';
+
+export const getStaticPaths = (() => cases.map((c) => ({ params: { slug: c.slug }, props: { c } }))) satisfies GetStaticPaths;
+
+const { c } = Astro.props as { c: CaseStudy };
+const company = companyOf(c.company);
+const siblings = casesFor(c.company);
+const index = siblings.findIndex((s) => s.slug === c.slug);
+const mail = `mailto:${site.email}?subject=${encodeURIComponent(`Access to the ${company.name} case: ${c.title}`)}`;
+
+// skeleton for the blurred area: bars of fixed widths, no text, so there is nothing to read under the blur
+const bars = [96, 88, 92, 64, 90, 84, 72];
+---
+
+<Base current="work" title={`${c.title} — Rafael Akira`} description={c.lead}>
+  <article class="case" data-case data-slug={c.slug}>
+    <div class="case__top" data-reveal>
+      <a class="case__back t-body-compact" href="/"><Icon name="arrow--left" /> Work</a>
+      {siblings.length > 1 && <CaseNav company={c.company} current={index} compact />}
+    </div>
+
+    <header class="case__head">
+      <p class="mono t-label c-link" data-reveal>{company.name.toUpperCase()} · {c.year}</p>
+      <h1 class="case__title" data-reveal>{c.title}</h1>
+      <p class="case__lead" data-reveal>{c.lead}</p>
+      <div class="case__tags" data-reveal>
+        <Tag label={c.type} icon="portfolio" tone="blue" />
+        {c.locked ? <Tag label="NDA" icon="locked" tone="yellow" /> : <Tag label="Public" icon="dot-mark" tone="green" />}
+      </div>
+    </header>
+
+    <dl class="case__meta" data-reveal>
+      <div><dt class="mono t-label c-helper">Role</dt><dd class="t-body">{c.role}</dd></div>
+      <div><dt class="mono t-label c-helper">Year</dt><dd class="t-body">{c.year}</dd></div>
+      <div><dt class="mono t-label c-helper">Scope</dt><dd class="t-body">{c.scope.join(' · ')}</dd></div>
+    </dl>
+
+    {
+      c.facts.length > 0 && (
+        <ul class="case__facts" data-reveal>
+          {c.facts.map((f) => (
+            <li>
+              <span class="case__figure">{f.figure}</span>
+              <span class="t-body c-helper">{f.text}</span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    {
+      /* NDA cases skip the cover so the lock lands after about a screen and a half of teaser */
+      !c.locked && (
+        <div class="case__cover" data-reveal>
+          <Image src={cover} alt="" widths={[768, 1356]} sizes="(max-width: 671px) 100vw, 1504px" />
+        </div>
+      )
+    }
+
+    <div class="case__body">
+      {
+        c.sections.map((s) => (
+          <section class="case__section" data-reveal>
+            <h2 class="case__h2">{s.title}</h2>
+            <div class="case__text">
+              {s.paragraphs?.map((p) => <p>{p}</p>)}
+              {s.list && (
+                <ul class="case__list">
+                  {s.list.map((li) => <li>{li}</li>)}
+                </ul>
+              )}
+            </div>
+          </section>
+        ))
+      }
+    </div>
+
+    {
+      c.locked && (
+        <section class="nda" aria-labelledby="nda-title">
+          <div class="nda__ghost" aria-hidden="true" inert>
+            {(c.lockedOutline ?? []).map((t, i) => (
+              <div class="nda__block">
+                <span class="nda__heading" style={`width: ${30 + ((t.length * 7) % 30)}%`} />
+                <div class="nda__lines">
+                  {bars.slice(0, 3 + (i % 3)).map((w, j) => <span style={`width: ${bars[(i + j) % bars.length]}%`} />)}
+                </div>
+                {i % 2 === 0 && <span class="nda__img" />}
+              </div>
+            ))}
+          </div>
+
+          <div class="nda__lock">
+            <div class="nda__panel" data-nda>
+              <span class="nda__icon"><Icon name="locked" size={20} /></span>
+              <p class="mono t-label c-helper">Under NDA</p>
+              <h2 class="nda__title" id="nda-title">The rest of this case is confidential</h2>
+              <p class="t-body c-helper">
+                It is shown in live interviews. Enter the access password, or ask me for it.
+              </p>
+              <form class="nda__form" data-nda-form novalidate>
+                <label class="t-label c-helper" for={`pw-${c.slug}`}>Access password</label>
+                <div class="nda__row">
+                  <input class="nda__input" id={`pw-${c.slug}`} name="password" type="password" autocomplete="current-password" required />
+                  <button class="nda__submit t-body-compact" type="submit">Unlock</button>
+                </div>
+                <p class="nda__msg t-label" role="status" aria-live="polite" data-nda-msg />
+              </form>
+              <a class="nda__request t-body-compact" href={mail}>
+                <Icon name="email" /> Request access
+              </a>
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      siblings.length > 1 && (
+        <footer class="case__more" data-reveal>
+          <p class="mono t-label c-link">MORE FROM {company.name.toUpperCase()}</p>
+          <CaseNav company={c.company} current={index} />
+        </footer>
+      )
+    }
+  </article>
+</Base>
+
+<script>
+  import { site } from '../../data/site';
+
+  const sha256 = async (text: string) => {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  };
+
+  const init = () => {
+    const form = document.querySelector<HTMLFormElement>('[data-nda-form]:not([data-bound])');
+    if (!form) return;
+    form.dataset.bound = '';
+    const msg = form.querySelector<HTMLElement>('[data-nda-msg]')!;
+    const slug = form.closest<HTMLElement>('[data-case]')?.dataset.slug ?? '';
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const value = new FormData(form).get('password')?.toString() ?? '';
+      if (!value) {
+        msg.textContent = 'Enter the password first.';
+        return;
+      }
+      const ok = site.ndaPasswordSha256 !== '' && (await sha256(value)) === site.ndaPasswordSha256;
+      if (ok) {
+        msg.textContent = 'Opening the full case…';
+        window.location.href = `/private/${slug}/`;
+      } else {
+        msg.textContent = 'That password is not valid. Request access and I will send it.';
+        form.querySelector('input')?.select();
+      }
+    });
+  };
+  document.addEventListener('astro:page-load', init);
+</script>
+
+<style>
+  .case {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+    padding: 40px var(--pf-margin) 80px;
+  }
+  .case__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    min-height: 32px;
+  }
+  .case__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--cds-link-primary);
+    text-decoration: none;
+  }
+  .case__back:hover {
+    text-decoration: underline;
+  }
+
+  .case__head {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 1024px;
+  }
+  .case__title {
+    font-weight: 300;
+    font-size: 60px;
+    line-height: 68px;
+    color: var(--cds-text-primary);
+  }
+  .case__lead {
+    max-width: 720px;
+    font-weight: 300;
+    font-size: 20px;
+    line-height: 28px;
+    color: var(--cds-text-secondary);
+  }
+  .case__tags {
+    display: flex;
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .case__meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr 2fr;
+    gap: 32px;
+    border-top: 1px solid var(--cds-border-subtle-00);
+    padding-top: 16px;
+  }
+  .case__meta div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .case__meta dd {
+    margin: 0;
+    color: var(--cds-text-primary);
+  }
+
+  .case__facts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+  }
+  .case__facts li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid var(--cds-border-subtle-00);
+    padding-top: 16px;
+  }
+  .case__figure {
+    font-weight: 300;
+    font-size: 42px;
+    line-height: 48px;
+    color: var(--cds-text-primary);
+  }
+
+  .case__cover {
+    aspect-ratio: 16 / 7;
+    overflow: hidden;
+    background: #6f6f6f;
+  }
+  .case__cover :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 35%;
+  }
+
+  .case__body {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+  .case__section {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 32px;
+    border-top: 1px solid var(--cds-border-subtle-00);
+    padding-top: 16px;
+  }
+  .case__h2 {
+    font-weight: 300;
+    font-size: 28px;
+    line-height: 36px;
+    color: var(--cds-text-primary);
+  }
+  .case__text {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 720px;
+    font-size: 18px;
+    line-height: 28px;
+    font-weight: 300;
+    color: var(--cds-text-secondary);
+  }
+  .case__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .case__list li {
+    position: relative;
+    padding-left: 24px;
+  }
+  .case__list li::before {
+    content: '—';
+    position: absolute;
+    left: 0;
+    color: var(--cds-text-helper);
+  }
+
+  /* ---------- NDA: blurred skeleton with the lock panel held in view while it scrolls past */
+  .nda {
+    position: relative;
+    margin-top: -24px;
+    min-height: 130vh;
+  }
+  .nda__ghost {
+    display: flex;
+    flex-direction: column;
+    gap: 64px;
+    padding-top: 24px;
+    filter: blur(10px);
+    opacity: 0.85;
+    user-select: none;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
+  }
+  .nda__block {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 32px;
+    border-top: 1px solid var(--cds-border-subtle-00);
+    padding-top: 16px;
+  }
+  .nda__heading {
+    display: block;
+    height: 28px;
+    background: var(--cds-text-primary);
+    opacity: 0.55;
+  }
+  .nda__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .nda__lines span {
+    display: block;
+    height: 14px;
+    background: var(--cds-text-secondary);
+    opacity: 0.5;
+  }
+  .nda__img {
+    grid-column: 2;
+    display: block;
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(135deg, #4589ff 0%, #393939 55%, #6f6f6f 100%);
+    opacity: 0.7;
+  }
+  /* a soft veil from the readable teaser into the blur */
+  .nda::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 160px;
+    z-index: 1;
+    background: linear-gradient(to bottom, var(--cds-background), transparent);
+    pointer-events: none;
+  }
+
+  .nda__lock {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+  .nda__panel {
+    position: sticky;
+    top: max(96px, calc(50vh - 200px));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(480px, 100%);
+    margin: 120px auto 0;
+    padding: 32px;
+    background: color-mix(in srgb, var(--cds-background) 82%, transparent);
+    border: 1px solid var(--cds-border-subtle-00);
+    backdrop-filter: blur(4px);
+  }
+  .nda__icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
+    background: var(--cds-support-warning, #f1c21b);
+    color: #161616;
+  }
+  .nda__title {
+    font-weight: 300;
+    font-size: 28px;
+    line-height: 36px;
+    color: var(--cds-text-primary);
+  }
+  .nda__form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .nda__row {
+    display: flex;
+  }
+  .nda__input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-bottom: 1px solid var(--cds-border-strong-01, #8d8d8d);
+    background: var(--cds-field-01, #262626);
+    color: var(--cds-text-primary);
+    font: inherit;
+    font-size: 14px;
+    letter-spacing: 0.16px;
+  }
+  .nda__input:focus {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: -2px;
+  }
+  .nda__submit {
+    height: 48px;
+    padding: 0 24px;
+    border: 0;
+    background: var(--cds-button-primary, #0f62fe);
+    color: #fff;
+    cursor: pointer;
+  }
+  .nda__submit:hover {
+    background: var(--cds-button-primary-hover, #0050e6);
+  }
+  .nda__msg {
+    min-height: 16px;
+    color: var(--cds-text-secondary);
+  }
+  .nda__request {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    padding-top: 8px;
+    color: var(--cds-link-primary);
+    text-decoration: none;
+  }
+  .nda__request:hover {
+    text-decoration: underline;
+  }
+
+  .case__more {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-top: 1px solid var(--cds-border-subtle-00);
+    padding-top: 16px;
+  }
+
+  @media (max-width: 1055px) {
+    .case__facts {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 671px) {
+    .case {
+      gap: 32px;
+      padding: 32px var(--pf-margin) 64px;
+    }
+    .case__title {
+      font-size: 32px;
+      line-height: 40px;
+    }
+    .case__lead {
+      font-size: 16px;
+      line-height: 24px;
+    }
+    .case__meta,
+    .case__section,
+    .nda__block {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .case__figure {
+      font-size: 32px;
+      line-height: 40px;
+    }
+    .case__text {
+      font-size: 16px;
+      line-height: 24px;
+    }
+    .case__cover {
+      aspect-ratio: 4 / 3;
+    }
+    .nda__img {
+      grid-column: 1;
+    }
+    .nda__panel {
+      padding: 24px 16px;
+      margin-top: 80px;
+    }
+  }
+</style>
