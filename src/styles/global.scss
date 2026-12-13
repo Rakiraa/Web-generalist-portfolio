@@ -191,8 +191,6 @@ html.has-pointer * {
   --pf-pointer-ease: 200ms var(--pf-ease-productive);
   --caret-h: 22px;
   position: fixed;
-  top: -100px;
-  left: -100px;
   z-index: 9999;
   width: 36px;
   height: 36px;
@@ -200,6 +198,15 @@ html.has-pointer * {
   background: transparent;
   transform: translate(-50%, -50%);
   pointer-events: none;
+  // it is a manual popover so it sits in the top layer, above open modals; undo the popover defaults
+  margin: 0;
+  padding: 0;
+  border: 0;
+  inset: auto;
+  top: -100px;
+  left: -100px;
+  overflow: visible;
+  color: inherit;
   transition-property: width, height, border-radius, background-color;
   transition-duration: 200ms;
   transition-timing-function: var(--pf-ease-productive);

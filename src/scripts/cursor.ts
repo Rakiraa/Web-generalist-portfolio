@@ -34,10 +34,24 @@ export function mountCursor(): void {
   let magnetEl: HTMLElement | null = null; // a station frame in the Lab drawing, while one is hovered
   const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // A modal <dialog> renders in the top layer, above every z-index. The pointer is a manual popover so it can
+  // live in the top layer too; showing it again after a dialog opens puts it back on top of the stack.
+  const layered = 'showPopover' in el;
+  if (layered) el.setAttribute('popover', 'manual');
+  const raise = () => {
+    if (!layered || !el.isConnected) return;
+    if (el.matches(':popover-open')) el.hidePopover();
+    el.showPopover();
+  };
   const attach = () => {
     if (!el.isConnected) document.body.appendChild(el);
+    if (layered && !el.matches(':popover-open')) el.showPopover();
     root.classList.add('has-pointer');
   };
+  // any dialog opening (or closing) anywhere on the page
+  new MutationObserver((list) => {
+    if (seen && !dead && list.some((m) => (m.target as Element).matches('dialog[open]'))) raise();
+  }).observe(root, { subtree: true, attributeFilter: ['open'] });
 
   const follow = () => {
     el.style.left = `${x}px`;
