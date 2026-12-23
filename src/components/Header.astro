@@ -38,8 +38,8 @@ const periods = [
   import { applyTheme, themeForPeriod } from '../scripts/theme';
   const TZ = 'America/Sao_Paulo';
   const HELLO: Record<string, string> = { sunrise: 'Good morning', morning: 'Good afternoon', sunset: 'Good evening', night: 'Good night' };
-  // Started on every page load: going Lab ⇄ Work/About swaps the whole top, header included, so the clock
-  // would otherwise keep ticking on the old, detached header and the new one would stay frozen.
+  // Checked on every page load: the header persists across pages, but if a swap ever replaces it, the clock
+  // moves to the new one instead of ticking on the detached copy.
   const start = (root: HTMLElement) => {
     const q = (s: string) => root.querySelector<HTMLElement>(s);
     const hEl = q('[data-h]'), mEl = q('[data-m]'), apEl = q('[data-ampm]'), helloEl = q('[data-hello]'), colon = q('[data-colon]'), timeEl = q('[data-time]');

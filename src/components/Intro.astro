@@ -24,7 +24,7 @@ import { site } from '../data/site';
 </section>
 
 <script>
-  // bound on every page load: going Lab → Work/About renders a fresh intro
+  // checked on every page load, in case a swap renders a fresh intro
   document.addEventListener('astro:page-load', () => document.querySelectorAll<HTMLButtonElement>('[data-copy]:not([data-bound])').forEach((btn) => {
     btn.dataset.bound = '';
     const toast = btn.parentElement?.querySelector('.snippet__toast');

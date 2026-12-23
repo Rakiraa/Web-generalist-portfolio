@@ -51,7 +51,7 @@ document.addEventListener('astro:before-preparation', (event) => {
   const e = event as Event & { loader: () => Promise<void> };
   const bar = document.querySelector<HTMLElement>('.cs-bar');
   // keep the switcher where it is on screen (or at the top once scrolled past it), so the new content starts
-  // right under it. Measured as a gap, because pages with a different top (Lab has no hero) put it elsewhere.
+  // right under it.
   barGap = bar ? bar.offsetTop - Math.min(window.scrollY, bar.offsetTop) : 0;
   const load = e.loader;
   e.loader = async () => {
@@ -79,7 +79,7 @@ document.addEventListener('astro:page-load', () => {
   } else {
     const main = document.querySelector('main');
     if (main) reveal(main, true);
-    // a page with a different top (Work/About ⇄ Lab) swaps the header, hero and switcher too: reveal them as well
+    // anything outside <main> that a swap rendered fresh (already revealed elements are skipped)
     reveal(document);
   }
   ScrollTrigger.refresh();

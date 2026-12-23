@@ -45,8 +45,7 @@ const index = items.findIndex((i) => i.id === current);
 <script>
   import { gsap, reduceMotion } from '../scripts/motion';
 
-  // Look the switcher up on every call: moving between pages with a different top (Work/About ⇄ Lab)
-  // replaces the whole bar, so a reference kept from the first load would point at a detached copy.
+  // Look the switcher up on every call, so a swap that ever replaces the bar can't leave a stale reference.
   const norm = (p: string) => (p.replace(/\/+$/, '') || '/');
 
   const select = (path: string) => {

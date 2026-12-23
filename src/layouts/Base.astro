@@ -41,7 +41,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString(
     <meta property="og:type" content="website" />
     <script is:inline>
       // White by day, Gray 100 by night, on São Paulo time, before the first paint. Same rule as the navbar
-      // clock (src/scripts/theme.ts): 5:00–17:59 is day. Re-applied after Work ⇄ About swaps, which reset <html>.
+      // clock (src/scripts/theme.ts): 5:00–17:59 is day. Re-applied after page swaps, which reset <html>.
       (function () {
         var d = document.documentElement;
         function apply() {
@@ -62,23 +62,13 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString(
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <div class="page">
-      <!-- The top stays mounted across Work ⇄ About: only <main> is swapped. Lab puts its stage in the hero slot,
-           so its top (header and switcher, no hero or intro) is a separate persisted block. -->
-      {
-        current === 'lab' ? (
-          <div transition:persist="top-lab">
-            <Header />
-            <ContentSwitcher current={current} />
-          </div>
-        ) : (
-          <div transition:persist="top">
-            <Header />
-            <Hero />
-            <Intro />
-            <ContentSwitcher current={current} />
-          </div>
-        )
-      }
+      <!-- One top for Work, Lab and About: it stays mounted across switches and only <main> is swapped. -->
+      <div transition:persist="top">
+        <Header />
+        <Hero />
+        <Intro />
+        <ContentSwitcher current={current} />
+      </div>
       <main id="content" tabindex="-1">
         <slot />
       </main>
