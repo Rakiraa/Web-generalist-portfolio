@@ -15,7 +15,7 @@ const RETURN_MS = 600;
 const WEATHER_REFRESH_MS = 15 * 60 * 1000;
 const SCENES = ['weather', 'wind', 'time'];
 const POINT_NAMES = { N: 'north', NE: 'northeast', E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest' };
-const WX_LABEL = { clear: 'clear skies', night: 'a clear night', partly: 'partly cloudy skies', overcast: 'overcast skies', garoa: 'drizzle', rain: 'rain', storm: 'a thunderstorm', fog: 'fog' };
+const WX_LABEL = { clear: 'clear skies', night: 'a clear night', partly: 'partly cloudy skies', partlynight: 'a partly cloudy night', overcast: 'overcast skies', garoa: 'drizzle', rain: 'rain', storm: 'a thunderstorm', fog: 'fog' };
 
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const d2r = Math.PI / 180;
@@ -29,7 +29,7 @@ function nowParts() {
 
 function wxFromCode(code, isDay) {
   if (code <= 1) return isDay ? 'clear' : 'night';
-  if (code === 2) return 'partly';
+  if (code === 2) return isDay ? 'partly' : 'partlynight';
   if (code === 3) return 'overcast';
   if (code === 45 || code === 48) return 'fog';
   if (code >= 51 && code <= 57) return 'garoa';
@@ -45,7 +45,11 @@ export function mountClockField(root) {
   const scheme = window.matchMedia('(prefers-color-scheme: light)');
 
   const t = nowParts();
-  const data = { wx: t.hour >= 6 && t.hour < 18 ? 'partly' : 'night', from: 140, kmh: 12, hhmm: t.hhmm, point: 'SE' };
+  // until the first forecast arrives: no weather code, and a 6:00–18:00 day
+  const sky = { code: null, sunrise: '06:00', sunset: '18:00', at: 0 };
+  const isDay = (hhmm) => hhmm >= sky.sunrise && hhmm < sky.sunset;
+  const skyNow = (hhmm) => (sky.code === null ? (isDay(hhmm) ? 'partly' : 'night') : wxFromCode(sky.code, isDay(hhmm)));
+  const data = { wx: skyNow(t.hhmm), from: 140, kmh: 12, hhmm: t.hhmm, point: 'SE' };
 
   let layout = null;
   let clocks = [];
@@ -302,18 +306,27 @@ export function mountClockField(root) {
     const t = nowParts();
     if (t.hhmm !== data.hhmm) {
       data.hhmm = t.hhmm;
-      if (scene === 'time') retarget();
+      // the sun gives way to the moon at sunset (and back at sunrise), without waiting for the next forecast
+      const wx = skyNow(t.hhmm);
+      const skyChanged = wx !== data.wx;
+      data.wx = wx;
+      if (scene === 'time' || (scene === 'weather' && skyChanged)) retarget();
     }
   }
 
   async function fetchWeather() {
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,wind_speed_10m,wind_direction_10m,is_day&wind_speed_unit=kmh&timezone=${encodeURIComponent(TZ)}`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&forecast_days=1&wind_speed_unit=kmh&timezone=${encodeURIComponent(TZ)}`;
       const res = await fetch(url);
       if (!res.ok) return;
       const json = await res.json();
       const cur = json.current || {};
-      data.wx = wxFromCode(cur.weather_code ?? 2, cur.is_day !== 0);
+      const daily = json.daily || {};
+      sky.code = cur.weather_code ?? 2;
+      sky.sunrise = daily.sunrise?.[0]?.slice(11, 16) || sky.sunrise;
+      sky.sunset = daily.sunset?.[0]?.slice(11, 16) || sky.sunset;
+      sky.at = Date.now();
+      data.wx = skyNow(nowParts().hhmm);
       data.from = Math.round(cur.wind_direction_10m ?? data.from);
       data.kmh = Math.round(cur.wind_speed_10m ?? data.kmh);
       data.point = F.POINTS[Math.round((((data.from % 360) + 360) % 360) / 45) % 8];
@@ -351,7 +364,13 @@ export function mountClockField(root) {
     if (visible) { schedule(HOLD_MS); kick(); } else window.clearTimeout(timer);
   });
   io.observe(root);
-  const onVisibility = () => { if (document.hidden) window.clearTimeout(timer); else schedule(HOLD_MS); };
+  const onVisibility = () => {
+    if (document.hidden) { window.clearTimeout(timer); return; }
+    // timers slow down or stop in a background tab, so catch up on return
+    tickTime();
+    if (Date.now() - sky.at > WEATHER_REFRESH_MS) fetchWeather();
+    schedule(HOLD_MS);
+  };
   const onScheme = () => { readColors(); draw(performance.now()); };
   document.addEventListener('visibilitychange', onVisibility);
   scheme.addEventListener('change', onScheme);

@@ -46,6 +46,8 @@ const WX={
  clear:(g,ox=0,oy=0,s=1)=>{sun(g,CX+ox,CY+oy,84*s,12,124*s,204*s)},
  night:(g,ox=0,oy=0,s=1)=>{const mx=CX+ox,my=CY+oy,m=(x,y)=>Math.max(Math.hypot(x-mx+16*s,y-my)-104*s,-(Math.hypot(x-mx-38*s,y-my+40*s)-86*s));contour(g,m,'p')},
  partly:(g,ox=0,oy=0,s=1)=>{const T=(x,y)=>[CX+(x-CX)*s+ox,CY+(y-CY)*s+oy];const [kx,kb]=T(864,336),[sx,sy]=T(688,184);const k=cloud(kx,kb,1.5*s),sd=sdCloud(k);sun(g,sx,sy,72*s,12,104*s,164*s,c=>sd(c.x,c.y)<12);cloudOn(g,k)},
+ // partly cloudy after sunset: the crescent moon takes the sun's place behind the same cloud
+ partlynight:(g,ox=0,oy=0,s=1)=>{const T=(x,y)=>[CX+(x-CX)*s+ox,CY+(y-CY)*s+oy];const [kx,kb]=T(864,336),[mx,my]=T(688,172);const k=cloud(kx,kb,1.5*s),sd=sdCloud(k),m=(x,y)=>Math.max(Math.hypot(x-mx,y-my)-104*s,-(Math.hypot(x-mx-54*s,y-my+40*s)-86*s));contour(g,m,'p',c=>sd(c.x,c.y)<12);cloudOn(g,k)},
  overcast:(g,ox=0,oy=0,s=1)=>{const T=(x,y)=>[CX+(x-CX)*s+ox,CY+(y-CY)*s+oy];const [bx,bb]=T(936,228),[fx,fb]=T(744,340);const b=cloud(bx,bb,1.05*s),fr=cloud(fx,fb,1.55*s),sf=sdCloud(fr),sb=sdCloud(b);
   for(const c of g)if(sb(c.x,c.y)<=-12&&sf(c.x,c.y)>12){c.a1=0;c.a2=180;c.ro='s'}contour(g,sb,'p',c=>sf(c.x,c.y)<12);cloudOn(g,fr)},
  garoa:(g,ox=0,oy=0,s=1)=>{const k=cloud(CX+ox,CY+(248-CY)*s+oy,1.55*s);cloudOn(g,k);for(const c of g)if(c.y>k.b+16&&c.j<=LB()&&c.x>k.x0+48*s&&c.x<k.x1-48*s&&((c.i+2*c.j)%3===0)&&hs(c.i,c.j,4)>.25){c.a1=c.a2=90;c.ro='p'}},
@@ -65,6 +67,7 @@ const SEC={
  clear:{arcs:2,sparkles:[[.42,.2,2],[.55,.62,1],[.66,.3,1],[.74,.82,2],[.83,.18,1],[.9,.55,2],[.97,.9,1],[.5,.95,1],[.36,.75,1],[.62,.05,1],[.78,.45,1],[.48,.42,1],[.88,.85,1],[.7,.98,1],[.95,.25,1],[.58,.85,2]]},
  night:{stars:true,streaks:[[.42,.8,.72],[.58,.9,.94]]},
  partly:{clouds:[[.5,.42,.6],[.66,.92,.75],[.8,.3,.5],[.95,.66,.55],[.38,1,.5],[.62,.1,.5],[.86,.98,.6],[.97,.12,.45],[.72,.58,.55]]},
+ partlynight:{clouds:[[.5,.42,.6],[.66,.92,.75],[.8,.3,.5],[.95,.66,.55],[.38,1,.5]],stars:true},
  overcast:{clouds:[[.46,.52,.75],[.6,.26,.6],[.73,.74,.85],[.86,.36,.65],[.97,.82,.55],[.52,1,.5],[.36,1,.45]]},
  garoa:{clouds:[[.58,.3,.55],[.86,.22,.45]],drizzle:true},
  rain:{clouds:[[.6,.18,.5],[.88,.26,.42]],rain:3},
