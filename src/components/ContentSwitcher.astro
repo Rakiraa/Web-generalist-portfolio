@@ -60,9 +60,8 @@ const index = items.findIndex((i) => i.id === current);
       thumb.style.left = `${i * 25}%`;
       return;
     }
-    gsap.to(thumb, { left: `${i * 25}%`, duration: 0.5, ease: 'expressive', overwrite: true });
-    // a small squash while it travels
-    gsap.fromTo(thumb, { scaleX: 1 }, { scaleX: 1.08, duration: 0.18, ease: 'productive', yoyo: true, repeat: 1, overwrite: false });
+    // productive motion (IBM Design Language): one direct slide, no squash or overshoot, in step with the label (240ms)
+    gsap.to(thumb, { left: `${i * 25}%`, duration: 0.24, ease: 'productive', overwrite: true });
   };
 
   // delegated, so the click works on whichever bar is on the page now
@@ -94,7 +93,6 @@ const index = items.findIndex((i) => i.id === current);
     width: 25%;
     border-radius: 3px;
     background: var(--cds-layer-selected-inverse);
-    transform-origin: center;
     pointer-events: none;
   }
   .cs__li {
@@ -136,7 +134,7 @@ const index = items.findIndex((i) => i.id === current);
     margin-right: 0;
     overflow: hidden;
     opacity: 0;
-    transition: width 240ms var(--pf-ease-expressive), margin 240ms var(--pf-ease-expressive), opacity 240ms var(--pf-ease-productive);
+    transition: width 240ms var(--pf-ease-productive), margin 240ms var(--pf-ease-productive), opacity 240ms var(--pf-ease-productive);
   }
   a.cs__item:hover {
     color: var(--cds-text-primary);
