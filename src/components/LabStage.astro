@@ -6,7 +6,7 @@ import Icon from './Icon.astro';
 import { labSize, stations } from '../data/lab';
 ---
 
-<section class="lab" aria-label="Lab drawing" data-lab data-view="front">
+<section class="lab" aria-label="Lab drawing" data-lab data-view="front" data-reveal>
   <img class="lab__fallback" src="/lab/lab-iso.svg" alt="Isometric line drawing of the Lab: one room with a station per interest" width="2400" height="1700" />
   <div class="lab__canvas" data-canvas></div>
 
@@ -63,7 +63,7 @@ import { labSize, stations } from '../data/lab';
   <p class="sr-only" aria-live="polite" data-live></p>
 </section>
 
-<div class="chips" role="list" aria-label="Stations">
+<div class="chips" role="list" aria-label="Stations" data-reveal>
   {
     stations.map((s) => (
       <button type="button" class="chip t-body-compact" role="listitem" data-chip={s.id}>
@@ -124,6 +124,16 @@ import { labSize, stations } from '../data/lab';
   }
   .lab__canvas :global(canvas) {
     display: block;
+  }
+  /* three.js can finish loading after the section has revealed: the drawing then fades in with the timing
+     of [data-reveal] (motion.ts) instead of popping in. No rise here: the section already does it. */
+  @media (prefers-reduced-motion: no-preference) {
+    .lab.is-ready .lab__canvas {
+      animation: lab-in 800ms var(--pf-ease-expressive);
+    }
+  }
+  @keyframes lab-in {
+    from { opacity: 0; }
   }
   .lab__fallback {
     position: absolute;
