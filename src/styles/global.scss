@@ -207,9 +207,6 @@ html.has-pointer * {
   left: -100px;
   overflow: visible;
   color: inherit;
-  transition-property: width, height, border-radius, background-color;
-  transition-duration: 200ms;
-  transition-timing-function: var(--pf-ease-productive);
 }
 // idle: a thin ring in the first pointer's colour (icon-primary at 20%) …
 .pointer::before {
@@ -247,19 +244,17 @@ html.has-pointer * {
   height: var(--caret-h);
   background: var(--cds-interactive);
 }
-// snapping onto an element: a soft highlight that takes the element's box, and also eases the position
-.pointer.is-locked {
-  background: var(--pf-pointer-soft);
-  transition-property: width, height, left, top, border-radius, background-color;
-  transition-duration: 100ms;
-  transition-timing-function: ease-out;
+// over buttons, links, rows and stations only the dot stays. It inverts the colors under it: white with a difference
+// blend, 30% transparent. The blend sits on the pointer itself, since that box isolates its pseudo-elements.
+.pointer.is-over {
+  mix-blend-mode: difference;
 }
-.pointer.is-locked::before,
-.pointer.is-locked::after {
+.pointer.is-over::before {
   opacity: 0;
 }
-.pointer.is-scrolling {
-  transition: none;
+.pointer.is-over::after {
+  background: #fff;
+  opacity: 0.7;
 }
 .pointer.is-out {
   opacity: 0;
