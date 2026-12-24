@@ -304,6 +304,11 @@ const dIcon = Object.fromEntries(disciplines.map((d) => [d.id, d]));
     padding: 0 16px;
     border-bottom: 1px solid var(--cds-border-subtle-00);
     background: var(--cds-background);
+    transition: background var(--pf-fast) var(--pf-ease-productive);
+  }
+  /* same hover as the Lab index rows */
+  .row:hover {
+    background: var(--cds-layer-hover-01);
   }
   .row[hidden] {
     display: none;
@@ -339,13 +344,14 @@ const dIcon = Object.fromEntries(disciplines.map((d) => [d.id, d]));
   }
   .row__arrow {
     display: inline-flex;
-    color: var(--cds-link-primary);
-    transition: transform 240ms var(--pf-ease-expressive);
+    color: var(--cds-icon-secondary);
+    transition: transform 240ms var(--pf-ease-expressive), color var(--pf-fast) var(--pf-ease-productive);
   }
   .row:hover .row__title {
     color: var(--cds-text-primary);
   }
   .row:hover .row__arrow {
+    color: var(--cds-link-primary);
     transform: translateX(4px);
   }
 
