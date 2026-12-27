@@ -1,0 +1,12 @@
+---
+// Memo: same top as Work, Lab and About. There are no articles yet, so below the header it shows the empty state.
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import MemoEmpty from '../components/MemoEmpty.astro';
+import { memoIntro, memoTitle } from '../data/memo';
+---
+
+<Base current="memo" title="Memo — Rafael Akira" description={memoIntro}>
+  <PageHeader title={memoTitle} intro={memoIntro} />
+  <MemoEmpty />
+</Base>

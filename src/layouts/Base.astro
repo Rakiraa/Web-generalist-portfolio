@@ -18,7 +18,7 @@ import { site } from '../data/site';
 interface Props {
   title?: string;
   description?: string;
-  current: 'work' | 'about' | 'lab';
+  current: 'work' | 'about' | 'lab' | 'memo';
 }
 
 const { title = site.title, description = site.description, current } = Astro.props;
@@ -62,7 +62,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString(
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <div class="page">
-      <!-- One top for Work, Lab and About: it stays mounted across switches and only <main> is swapped. -->
+      <!-- One top for Work, Lab, Memo and About: it stays mounted across switches and only <main> is swapped. -->
       <div transition:persist="top">
         <Header />
         <Hero />

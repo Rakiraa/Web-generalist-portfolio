@@ -1,17 +1,17 @@
 ---
-// Carbon content switcher (small, 32px). The selection is a thumb that slides between Work and About while
-// only the content below changes. Memo stays disabled with a Carbon tooltip until those pages exist.
+// Carbon content switcher (small, 32px). The selection is a thumb that slides between the tabs while
+// only the content below changes.
 import Icon from './Icon.astro';
 
 interface Props {
-  current: 'work' | 'about' | 'lab';
+  current: 'work' | 'about' | 'lab' | 'memo';
 }
 
 const { current } = Astro.props;
 const items = [
   { id: 'work', label: 'Work', href: '/', icon: 'sunrise' },
   { id: 'lab', label: 'Lab', href: '/lab/', icon: 'chemistry' },
-  { id: 'memo', label: 'Memo', disabled: true },
+  { id: 'memo', label: 'Memo', href: '/memo/', icon: 'data--view--alt' },
   { id: 'about', label: 'About', href: '/about/', icon: 'fingerprint-recognition' },
 ];
 const index = items.findIndex((i) => i.id === current);
@@ -23,19 +23,10 @@ const index = items.findIndex((i) => i.id === current);
     {
       items.map((it, i) => (
         <li class="cs__li" data-index={i}>
-          {it.disabled ? (
-            <span class="cs__item cs__item--disabled t-body-compact" role="link" aria-disabled="true" tabindex="0" aria-describedby={`tip-${it.id}`}>
-              {it.label}
-              <span class="tip t-body" role="tooltip" id={`tip-${it.id}`}>
-                Under maintenance. Coming soon.
-              </span>
-            </span>
-          ) : (
-            <a class="cs__item t-body-compact" href={it.href} data-path={it.href} aria-current={current === it.id ? 'page' : undefined}>
-              <span class="cs__icon">{it.icon && <Icon name={it.icon} />}</span>
-              {it.label}
-            </a>
-          )}
+          <a class="cs__item t-body-compact" href={it.href} data-path={it.href} aria-current={current === it.id ? 'page' : undefined}>
+            <span class="cs__icon"><Icon name={it.icon} /></span>
+            {it.label}
+          </a>
         </li>
       ))
     }
@@ -151,45 +142,6 @@ const index = items.findIndex((i) => i.id === current);
     width: 16px;
     margin-right: 8px;
     opacity: 1;
-  }
-  .cs__item--disabled {
-    color: var(--cds-text-disabled);
-    cursor: not-allowed;
-  }
-  /* Carbon tooltip, bottom-center with caret */
-  .tip {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 50%;
-    z-index: 5;
-    width: max-content;
-    max-width: 288px;
-    padding: 8px 16px;
-    border-radius: 2px;
-    background: var(--cds-background-inverse);
-    color: var(--cds-text-inverse);
-    white-space: normal;
-    opacity: 0;
-    visibility: hidden;
-    transform: translate(-50%, -4px);
-    transition: opacity var(--pf-fast) var(--pf-ease-productive), transform 240ms var(--pf-ease-expressive), visibility var(--pf-fast) var(--pf-ease-productive);
-    pointer-events: none;
-  }
-  .tip::before {
-    content: '';
-    position: absolute;
-    top: -4px;
-    left: 50%;
-    width: 8px;
-    height: 8px;
-    background: var(--cds-background-inverse);
-    transform: translateX(-50%) rotate(45deg);
-  }
-  .cs__item--disabled:hover .tip,
-  .cs__item--disabled:focus-visible .tip {
-    opacity: 1;
-    visibility: visible;
-    transform: translate(-50%, 0);
   }
   @media (max-width: 671px) {
     .cs-bar {

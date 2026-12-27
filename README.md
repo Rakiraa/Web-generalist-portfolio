@@ -11,7 +11,7 @@ Static site: **Astro** + **Carbon Design System tokens** + **IBM Plex**, hosted 
   idle (10:10) → current weather → wind → São Paulo time, then loops (3 s holds after 2.2 s sweeps).
   Hover leaves a Blue 60 trail, click or Enter/Space jumps to the next scene. Live data from
   [Open-Meteo](https://open-meteo.com) (no key) and `Intl` for the São Paulo time.
-- **Lab and Memo** are disabled tabs with a Carbon tooltip (“Under maintenance. Coming soon.”).
+- **Memo** (`/memo`): the articles page. It has no articles yet, so it shows an empty state (copy in `src/data/memo.ts`).
 - **Themes**: Gray 100 by default, White when the visitor’s system prefers light. Colors come only from Carbon tokens
   (`src/styles/carbon.scss`).
 
@@ -56,7 +56,7 @@ Manual deploy from your machine: `npx wrangler login` once, then `npm run deploy
 
 ## Roadmap
 
-- Lab and Memo pages (enable the tabs in `src/components/ContentSwitcher.astro`).
+- Memo articles: the article template and one text file per article.
 - One page per project (rows in `src/data/projects.ts` become links).
 - Real `npx rafael-akira-md` package (published to npm; it can fetch a profile file from this site).
 - AI-readable profile (`/llms.txt`, `/profile.md`, JSON-LD).

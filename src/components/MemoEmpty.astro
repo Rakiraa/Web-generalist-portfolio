@@ -1,0 +1,128 @@
+---
+// Memo empty state (Figma "Memo · empty state"): the ruled lines that open every memo, with nothing drawn on them yet.
+// The blue line moves one mark per second.
+import { memoEmpty } from '../data/memo';
+---
+
+<section class="mx" aria-labelledby="mx-title">
+  <div class="mx__head" data-reveal>
+    <div class="mx__titles">
+      <p class="mono t-label c-link">INDEX</p>
+      <h2 class="mx__title" id="mx-title">{memoEmpty.title}</h2>
+    </div>
+    <p class="mx__count mono" aria-hidden="true">000</p>
+  </div>
+  <div class="mx__lines" aria-hidden="true" data-reveal data-memo-lines>
+    <span class="mx__line" data-memo-line></span>
+  </div>
+  <div class="mx__text" data-reveal>
+    <p>{memoEmpty.text}</p>
+    <p><a href={memoEmpty.link.href}>{memoEmpty.link.label} →</a></p>
+  </div>
+</section>
+
+<script>
+  import { reduceMotion } from '../scripts/motion';
+
+  const PITCH = 8; // px between two marks, same as --pitch below
+  let timer = 0;
+
+  function init() {
+    window.clearTimeout(timer);
+    const field = document.querySelector<HTMLElement>('[data-memo-lines]');
+    const line = field?.querySelector<HTMLElement>('[data-memo-line]');
+    if (!field || !line || reduceMotion()) return;
+    const tick = () => {
+      if (!field.isConnected) return; // the visitor moved to another tab of the site
+      const marks = Math.max(1, Math.floor(field.clientWidth / PITCH));
+      line.style.transform = `translateX(${(Math.floor(Date.now() / 1000) % marks) * PITCH}px)`;
+      timer = window.setTimeout(tick, 1000 - (Date.now() % 1000));
+    };
+    tick();
+  }
+
+  document.addEventListener('astro:page-load', init);
+</script>
+
+<style>
+  .mx {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: 40px var(--pf-margin);
+    border-top: 1px solid var(--cds-border-subtle-00);
+  }
+  .mx__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .mx__titles {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mx__title {
+    font-weight: 300;
+    font-size: 36px;
+    line-height: 44px;
+    color: var(--cds-text-primary);
+  }
+  .mx__count {
+    font-weight: 300;
+    font-size: 42px;
+    line-height: 48px;
+    color: var(--cds-text-helper);
+  }
+  .mx__lines {
+    --pitch: 8px;
+    position: relative;
+    height: 320px;
+    overflow: hidden;
+    background: repeating-linear-gradient(to right, var(--cds-border-subtle-00) 0 1px, transparent 1px var(--pitch));
+  }
+  .mx__line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 3px;
+    background: var(--cds-border-interactive);
+    transform: translateX(240px);
+  }
+  .mx__text {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 720px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .mx__text p:first-child {
+    font-weight: 300;
+    font-size: 20px;
+    line-height: 28px;
+    color: var(--cds-text-secondary);
+  }
+  @media (max-width: 671px) {
+    .mx {
+      gap: 24px;
+      padding: 32px var(--pf-margin);
+    }
+    .mx__title {
+      font-size: 24px;
+      line-height: 32px;
+    }
+    .mx__count {
+      font-size: 28px;
+      line-height: 36px;
+    }
+    .mx__lines {
+      height: 208px;
+    }
+    .mx__text p:first-child {
+      font-size: 16px;
+      line-height: 24px;
+    }
+  }
+</style>
