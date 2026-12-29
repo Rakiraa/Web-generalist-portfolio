@@ -1,0 +1,384 @@
+---
+// The panel over a locked case: frosted glass, a lock, and two actions along its foot. Drawn in Figma as "Access gate" (V7).
+// It never opens anything by itself: the password goes to the server (/private/unlock), and the server answers.
+import Icon from '../Icon.astro';
+import lock from '../../assets/pictograms/lock--01.svg?raw';
+import unlock from '../../assets/pictograms/unlock--01.svg?raw';
+
+interface Props {
+  mail: string;
+  /** the full case behind the lock */
+  slug: string;
+  /** how it opens. 'ask' has no door online */
+  by?: 'password' | 'email' | 'ask';
+}
+const { mail, slug, by = 'password' } = Astro.props;
+const svg = (raw: string, cls: string) => raw.replace('<svg ', `<svg fill="currentColor" aria-hidden="true" class="${cls}" `);
+const lead = {
+  password: 'It is shown in live interviews. Enter the access password, or ask me for it.',
+  email: 'It is shown in live interviews, or by invitation. Your email opens it.',
+  ask: 'It is shown in live interviews. Ask me for one.',
+}[by];
+---
+
+<form class="gate" data-gate data-slug={slug} method="post" action="/private/unlock" novalidate>
+  <div class="gate__body">
+    <div class="gate__picto"><Fragment set:html={svg(lock, 'is-lock')} /><Fragment set:html={svg(unlock, 'is-unlock')} /></div>
+    <div>
+      <p class="gate__kicker mono">Under NDA</p>
+      <h2 class="gate__title" id="gate-title">The rest of this case is confidential</h2>
+      <p class="gate__lead">{lead}</p>
+    </div>
+    {
+      by === 'password' && (
+        <div class="gate__entry">
+          <label class="gate__label" for="gate-password">Access password</label>
+          <div class="gate__field">
+            <input id="gate-password" name="password" type="password" placeholder="Enter password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="gate-msg" />
+            <span class="gate__mark is-warn"><Icon name="warning--filled" /></span>
+            <span class="gate__mark is-ok"><Icon name="checkmark--filled" /></span>
+            <button class="gate__eye" type="button" aria-label="Show password" aria-pressed="false" data-gate-eye>
+              <Icon name="view" class="is-view" /><Icon name="view--off" class="is-off" />
+            </button>
+          </div>
+          <p class="gate__msg" id="gate-msg" role="status" data-gate-msg />
+        </div>
+      )
+    }
+    {by === 'email' && <p class="gate__msg" role="status" data-gate-msg />}
+  </div>
+  <div class="gate__acts">
+    <a class="gate__act" href={mail}><span>Request access</span><Icon name="email" /></a>
+    {by === 'password' && <button class="gate__act is-main" type="submit"><span>Unlock</span><Icon name="arrow--right" /></button>}
+    {by === 'email' && <a class="gate__act is-main" href={`/private/enter/?case=${slug}`} data-astro-reload data-gate-mail><span>Use my email</span><Icon name="arrow--right" /></a>}
+  </div>
+</form>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const gate = document.querySelector<HTMLFormElement>('[data-gate]:not([data-bound])');
+    if (!gate) return;
+    gate.dataset.bound = '';
+    const msg = gate.querySelector<HTMLElement>('[data-gate-msg]');
+
+    // back from the e-mail door without a pass
+    if (msg && gate.querySelector('[data-gate-mail]') && new URLSearchParams(location.search).get('access') === 'unavailable') {
+      msg.textContent = 'Sign-in is not available right now. Request access and I will reply.';
+      gate.scrollIntoView({ block: 'center' });
+    }
+
+    const input = gate.querySelector('input');
+    const eye = gate.querySelector<HTMLButtonElement>('[data-gate-eye]');
+    if (!input || !eye || !msg) return;
+
+    const say = (text: string, state: '' | 'error' | 'open' = '') => {
+      msg.textContent = text;
+      gate.dataset.state = state;
+      if (state === 'error') input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    };
+    const show = (on: boolean) => {
+      input.type = on ? 'text' : 'password';
+      eye.setAttribute('aria-pressed', String(on));
+      eye.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+    };
+    eye.addEventListener('click', () => {
+      show(input.type === 'password');
+      input.focus();
+    });
+    input.addEventListener('input', () => say(''));
+
+    let busy = false;
+    gate.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      if (!input.value) {
+        say('Enter the password first.', 'error');
+        return input.focus();
+      }
+      busy = true;
+      const slug = gate.dataset.slug!;
+      const status = await fetch('/private/unlock', { method: 'POST', body: new URLSearchParams({ case: slug, password: input.value }) }).then(
+        (r) => r.status,
+        () => 0,
+      );
+      busy = false;
+      if (status !== 204) {
+        say(
+          status === 401 ? 'That password did not work. Try again or request access.'
+          : status === 429 ? 'Too many tries. Wait a minute, then try again.'
+          : 'The full case is not open online right now. Request access.',
+          'error',
+        );
+        return input.select();
+      }
+      show(false);
+      say('Access granted. Opening the case.', 'open');
+      setTimeout(() => (location.href = `/private/${slug}/`), 700);
+    });
+  });
+</script>
+
+<style>
+  .gate {
+    --pad: 32px;
+    --glass: 72%;
+    --shade: 0.45;
+    position: relative;
+    width: min(480px, 100%);
+    background: color-mix(in srgb, var(--cds-background) var(--glass), transparent);
+    -webkit-backdrop-filter: blur(40px);
+    backdrop-filter: blur(40px);
+    box-shadow: 0 24px 64px -16px rgb(0 0 0 / var(--shade));
+  }
+  /* the edge of the glass, over the buttons too */
+  .gate::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid color-mix(in srgb, var(--cds-text-primary) 14%, transparent);
+    pointer-events: none;
+  }
+  :global(:root[data-theme='white']) .gate {
+    --glass: 84%;
+    --shade: 0.24;
+  }
+  :global(:root[data-theme='white']) .gate__field input::placeholder {
+    color: var(--cds-text-secondary);
+  }
+
+  .gate__body {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: var(--pad);
+  }
+  .gate__picto {
+    display: grid;
+    width: 56px;
+    height: 54px;
+    margin-left: -10px; /* the round of the lock stands on the edge of the text */
+    color: var(--cds-text-primary);
+  }
+  .gate__picto :global(svg) {
+    grid-area: 1 / 1;
+    width: 56px;
+    height: 56px;
+    margin-top: -1px;
+    transition: opacity 150ms cubic-bezier(0.2, 0, 0.38, 0.9);
+  }
+  .gate__picto :global(.is-unlock),
+  .gate[data-state='open'] .gate__picto :global(.is-lock) {
+    opacity: 0;
+  }
+  .gate[data-state='open'] .gate__picto :global(.is-unlock) {
+    opacity: 1;
+  }
+
+  .gate__kicker,
+  .gate__label,
+  .gate__msg {
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.32px;
+  }
+  .gate__kicker {
+    color: var(--cds-text-secondary);
+  }
+  .gate__title {
+    margin-top: 8px;
+    font-weight: 300;
+    font-size: 32px;
+    line-height: 40px;
+    color: var(--cds-text-primary);
+  }
+  .gate__lead {
+    margin-top: 16px;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.16px;
+    color: var(--cds-text-secondary);
+  }
+
+  .gate__label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--cds-text-secondary);
+  }
+  .gate__field {
+    display: flex;
+    align-items: center;
+    background: color-mix(in srgb, var(--cds-text-primary) 7%, transparent);
+    box-shadow: inset 0 -1px 0 var(--cds-border-strong-01);
+  }
+  .gate__field input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--cds-text-primary);
+    caret-color: var(--cds-link-primary);
+    font: inherit;
+    font-size: 14px;
+    letter-spacing: 0.16px;
+    outline: none;
+  }
+  .gate__field input::placeholder {
+    color: var(--cds-text-helper);
+    opacity: 1;
+  }
+  .gate__field:has(input:focus) {
+    outline: 2px solid var(--cds-border-interactive);
+    outline-offset: -2px;
+  }
+  .gate[data-state='error'] .gate__field {
+    outline: 2px solid var(--cds-support-error);
+    outline-offset: -2px;
+  }
+  .gate__mark {
+    display: none;
+    flex: none;
+  }
+  .gate[data-state='error'] .is-warn {
+    display: grid;
+    color: var(--cds-support-error);
+  }
+  .gate[data-state='open'] .is-ok {
+    display: grid;
+    color: var(--cds-link-primary);
+  }
+  .gate__eye {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--cds-icon-primary);
+    cursor: pointer;
+  }
+  .gate__field input:placeholder-shown ~ .gate__eye {
+    color: var(--cds-text-helper);
+  }
+  .gate__eye:hover {
+    background: color-mix(in srgb, var(--cds-text-primary) 8%, transparent);
+  }
+  .gate__eye:focus-visible {
+    outline: 2px solid var(--cds-border-interactive);
+    outline-offset: -2px;
+  }
+  .gate__eye[aria-pressed='false'] :global(.is-off),
+  .gate__eye[aria-pressed='true'] :global(.is-view) {
+    display: none;
+  }
+  .gate__msg {
+    min-height: 16px;
+    margin-top: 8px;
+    color: var(--cds-link-primary-hover);
+  }
+  .gate[data-state='error'] .gate__msg {
+    color: var(--cds-text-error);
+  }
+
+  .gate__acts {
+    display: flex;
+  }
+  .gate__act {
+    flex: 1 1 50%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    height: 64px;
+    padding: 16px 16px 0;
+    border: 0;
+    background: color-mix(in srgb, var(--cds-text-primary) 10%, transparent);
+    color: var(--cds-text-primary);
+    font: inherit;
+    font-size: 14px;
+    line-height: 18px;
+    letter-spacing: 0.16px;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 110ms cubic-bezier(0.2, 0, 0.38, 0.9);
+  }
+  .gate__act:first-child {
+    padding-left: var(--pad);
+  }
+  .gate__act:hover {
+    background: color-mix(in srgb, var(--cds-text-primary) 18%, transparent);
+  }
+  .gate__act.is-main {
+    background: var(--cds-button-primary);
+    color: var(--cds-text-on-color);
+  }
+  .gate__act.is-main:hover {
+    background: var(--cds-button-primary-hover);
+  }
+  .gate__act.is-main:active {
+    background: var(--cds-button-primary-active);
+  }
+  .gate__act:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--cds-focus);
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 3px var(--cds-background);
+  }
+
+  /* without JavaScript the password has nobody to answer it: what is left is the request */
+  :global(html:not(.js)) .gate__entry,
+  :global(html:not(.js)) button.gate__act {
+    display: none;
+  }
+
+  /* 16px in the field on touch screens, so iOS doesn't zoom the page into it */
+  @media (pointer: coarse) {
+    .gate__field input {
+      font-size: 16px;
+    }
+  }
+  @media (max-width: 671px) {
+    .gate {
+      --pad: 16px;
+    }
+    .gate__body {
+      gap: 24px;
+      padding-block: 24px;
+    }
+    .gate__picto,
+    .gate__picto :global(svg) {
+      width: 48px;
+    }
+    .gate__picto {
+      height: 46px;
+      margin-left: -8px;
+    }
+    .gate__picto :global(svg) {
+      height: 48px;
+    }
+    .gate__title {
+      font-size: 28px;
+      line-height: 36px;
+    }
+  }
+  @media (max-width: 359px) {
+    .gate__act {
+      flex: 1 1 auto;
+      gap: 8px;
+      white-space: nowrap;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gate__picto :global(svg),
+    .gate__act {
+      transition: none;
+    }
+  }
+</style>

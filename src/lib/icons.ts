@@ -24,6 +24,9 @@ import sunrise16 from '@carbon/icons/es/sunrise/16.js';
 import sunrise20 from '@carbon/icons/es/sunrise/20.js';
 import sunset20 from '@carbon/icons/es/sunset/20.js';
 import view16 from '@carbon/icons/es/view/16.js';
+import viewOff16 from '@carbon/icons/es/view--off/16.js';
+import warningFilled16 from '@carbon/icons/es/warning--filled/16.js';
+import checkmarkFilled16 from '@carbon/icons/es/checkmark--filled/16.js';
 
 type IconNode = { elem: string; attrs?: Record<string, string | number>; content?: IconNode[] };
 
@@ -53,6 +56,9 @@ const ICONS: Record<string, IconNode> = {
   'sunrise/20': sunrise20,
   'sunset/20': sunset20,
   'view/16': view16,
+  'view--off/16': viewOff16,
+  'warning--filled/16': warningFilled16,
+  'checkmark--filled/16': checkmarkFilled16,
 };
 
 const esc = (v: string | number) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');

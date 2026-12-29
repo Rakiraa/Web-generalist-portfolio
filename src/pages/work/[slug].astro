@@ -6,6 +6,7 @@ import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
 import Tag from '../../components/Tag.astro';
 import CaseNav from '../../components/CaseNav.astro';
+import AccessGate from '../../components/case/AccessGate.astro';
 import { cases, casesFor, companyOf, type CaseStudy } from '../../data/cases';
 import { places } from '../../data/featured';
 import { site } from '../../data/site';
@@ -104,7 +105,7 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
 
     {
       c.locked && (
-        <section class="nda" aria-labelledby="nda-title">
+        <section class="nda" aria-labelledby="gate-title">
           <div class="nda__ghost" aria-hidden="true" inert>
             {(c.lockedOutline ?? []).map((t, i) => (
               <div class="nda__block">
@@ -118,25 +119,7 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
           </div>
 
           <div class="nda__lock">
-            <div class="nda__panel" data-nda>
-              <span class="nda__icon"><Icon name="locked" size={20} /></span>
-              <p class="mono t-label c-helper">Under NDA</p>
-              <h2 class="nda__title" id="nda-title">The rest of this case is confidential</h2>
-              <p class="t-body c-helper">
-                It is shown in live interviews. Enter the access password, or ask me for it.
-              </p>
-              <form class="nda__form" data-nda-form novalidate>
-                <label class="t-label c-helper" for={`pw-${c.slug}`}>Access password</label>
-                <div class="nda__row">
-                  <input class="nda__input" id={`pw-${c.slug}`} name="password" type="password" autocomplete="current-password" required />
-                  <button class="nda__submit t-body-compact" type="submit">Unlock</button>
-                </div>
-                <p class="nda__msg t-label" role="status" aria-live="polite" data-nda-msg />
-              </form>
-              <a class="nda__request t-body-compact" href={mail}>
-                <Icon name="email" /> Request access
-              </a>
-            </div>
+            <div class="nda__hold"><AccessGate mail={mail} slug={c.slug} /></div>
           </div>
         </section>
       )
@@ -172,40 +155,6 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     unmount?.forEach((f) => f());
     unmount = undefined;
   });
-</script>
-
-<script>
-  import { site } from '../../data/site';
-
-  const sha256 = async (text: string) => {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  };
-
-  const init = () => {
-    const form = document.querySelector<HTMLFormElement>('[data-nda-form]:not([data-bound])');
-    if (!form) return;
-    form.dataset.bound = '';
-    const msg = form.querySelector<HTMLElement>('[data-nda-msg]')!;
-    const slug = form.closest<HTMLElement>('[data-case]')?.dataset.slug ?? '';
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const value = new FormData(form).get('password')?.toString() ?? '';
-      if (!value) {
-        msg.textContent = 'Enter the password first.';
-        return;
-      }
-      const ok = site.ndaPasswordSha256 !== '' && (await sha256(value)) === site.ndaPasswordSha256;
-      if (ok) {
-        msg.textContent = 'Opening the full case…';
-        window.location.href = `/private/${slug}/`;
-      } else {
-        msg.textContent = 'That password is not valid. Request access and I will send it.';
-        form.querySelector('input')?.select();
-      }
-    });
-  };
-  document.addEventListener('astro:page-load', init);
 </script>
 
 <style>
@@ -416,7 +365,7 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     flex-direction: column;
     gap: 64px;
     padding-top: 24px;
-    filter: blur(10px);
+    filter: blur(20px);
     opacity: 0.85;
     user-select: none;
     pointer-events: none;
@@ -451,7 +400,7 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     grid-column: 2;
     display: block;
     aspect-ratio: 16 / 9;
-    background: linear-gradient(135deg, #4589ff 0%, #393939 55%, #6f6f6f 100%);
+    background: linear-gradient(90deg, var(--cds-border-interactive) 0%, var(--cds-layer-accent-01) 55%, var(--cds-border-strong-01) 100%);
     opacity: 0.7;
   }
   /* a soft veil from the readable teaser into the blur */
@@ -470,86 +419,18 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     inset: 0;
     z-index: 2;
   }
-  .nda__panel {
+  .nda__hold {
     position: sticky;
-    top: max(96px, calc(50vh - 200px));
+    top: max(64px, calc(50vh - 252px));
     display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: min(480px, 100%);
-    margin: 120px auto 0;
-    padding: 32px;
-    background: color-mix(in srgb, var(--cds-background) 82%, transparent);
-    border: 1px solid var(--cds-border-subtle-00);
-    backdrop-filter: blur(4px);
+    justify-content: center;
+    margin-top: 140px;
   }
-  .nda__icon {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    margin-bottom: 8px;
-    background: var(--cds-support-warning, #f1c21b);
-    color: #161616;
-  }
-  .nda__title {
-    font-weight: 300;
-    font-size: 28px;
-    line-height: 36px;
-    color: var(--cds-text-primary);
-  }
-  .nda__form {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 8px;
-  }
-  .nda__row {
-    display: flex;
-  }
-  .nda__input {
-    flex: 1;
-    min-width: 0;
-    height: 48px;
-    padding: 0 16px;
-    border: 0;
-    border-bottom: 1px solid var(--cds-border-strong-01, #8d8d8d);
-    background: var(--cds-field-01, #262626);
-    color: var(--cds-text-primary);
-    font: inherit;
-    font-size: 14px;
-    letter-spacing: 0.16px;
-  }
-  .nda__input:focus {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
-  .nda__submit {
-    height: 48px;
-    padding: 0 24px;
-    border: 0;
-    background: var(--cds-button-primary, #0f62fe);
-    color: #fff;
-    cursor: pointer;
-  }
-  .nda__submit:hover {
-    background: var(--cds-button-primary-hover, #0050e6);
-  }
-  .nda__msg {
-    min-height: 16px;
-    color: var(--cds-text-secondary);
-  }
-  .nda__request {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    align-self: flex-start;
-    padding-top: 8px;
-    color: var(--cds-link-primary);
-    text-decoration: none;
-  }
-  .nda__request:hover {
-    text-decoration: underline;
+  /* a window lower than the panel: it scrolls with the page, so its foot can be reached */
+  @media (max-height: 600px) {
+    .nda__hold {
+      position: static;
+    }
   }
 
   .case__more {
@@ -648,9 +529,8 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     .nda__img {
       grid-column: 1;
     }
-    .nda__panel {
-      padding: 24px 16px;
-      margin-top: 80px;
+    .nda__hold {
+      margin-top: 120px;
     }
   }
 </style>
