@@ -20,6 +20,7 @@ const SWING_MAX = 30; // px past the resting point after a very long trip…
 const SWING_TRIP = 380; // …and the trip (px) that brings about two thirds of it
 const PAUSE_MS = 120; // a mouse this long still starts a new trip
 const OVER = 'a[href], button:not(:disabled), [role="button"], .row';
+const BLUE = '[data-head], .fc__link.is-hot'; // the head of a case page, and a case of Featured work while it is lit
 
 export function mountCursor(): void {
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -229,6 +230,8 @@ export function mountCursor(): void {
 
   // what sits under the pointer decides its shape; links inside running text read as text
   const resolve = (node: Element | null) => {
+    if (document.querySelector('.door')) return; // it keeps its shape until the page is there
+    el.classList.toggle('is-on-blue', !!node?.closest(BLUE));
     if (magnetEl && node?.closest('[data-canvas]')) {
       over(magnetEl);
       return;
@@ -292,20 +295,19 @@ export function mountCursor(): void {
     { capture: true },
   );
 
-  // the page moves under a still mouse: re-check the shape
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!seen || dead || frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        resolve(document.elementFromPoint(x, y));
-        follow();
-        attract();
-      });
-    },
-    { passive: true },
-  );
+  // the page moves under a still mouse, or another page comes in: re-check the shape
+  const check = () => {
+    if (!seen || dead || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      resolve(document.elementFromPoint(x, y));
+      follow();
+      attract();
+    });
+  };
+  window.addEventListener('scroll', check, { passive: true });
+  document.addEventListener('astro:page-load', check);
+  document.addEventListener('door:land', check);
 
   document.addEventListener('pointer:magnet', (e) => {
     if (dead) return;

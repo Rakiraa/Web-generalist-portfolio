@@ -3,6 +3,8 @@
 // repeats what is already public on the About page; the rest of the case is never in the HTML (the blurred area is
 // an empty skeleton), so it is shown in live interviews or, later, behind Cloudflare Access.
 
+import { places } from './featured';
+
 export type Fact = { figure: string; text: string };
 export type Section = { title: string; paragraphs?: string[]; list?: string[] };
 
@@ -77,6 +79,40 @@ export const cases: CaseStudy[] = [
     lockedOutline: ['The audit', 'Quick wins', 'Rebuilding the components', 'What users told us', 'Handoff and results'],
   },
   {
+    slug: 'ibm-innovation-squad',
+    company: 'ibm',
+    title: 'A clear path to conversion: from\u00a0the front door to the product page',
+    year: '2024 – 2025',
+    type: 'Case Study',
+    role: 'Visual design and interaction lead, IBM.com Design-Led Innovation squad',
+    scope: ['Home page concepts', 'Editorial visual system', 'AEM components', 'User testing'],
+    lead: 'Our squad followed the path through IBM.com, from the home page to the product page, and turned what we learned into design principles and a set of reusable components.',
+    facts: [],
+    sections: [
+      {
+        title: 'Context',
+        paragraphs: [
+          'IBM.com is a page system built by many teams in AEM on Carbon for IBM.com. One change in a component reaches every page that uses it, but most fixes happened one page at a time.',
+          'The home page showed only news, product pages gave every choice equal weight, and buying meant leaving the page.',
+        ],
+      },
+      {
+        title: 'What I did',
+        list: [
+          'Co-led the home page discovery.',
+          'Set the visual guidelines for Think articles.',
+          'Designed shared components: accordions, logo tabs, a tab container and a hotspot viewer.',
+        ],
+      },
+      {
+        title: 'Who did what',
+        paragraphs: ['I led the visual design and co-led the home page discovery. The squad’s researcher ran the studies, and its creative technologist wrote the code.'],
+      },
+    ],
+    locked: true,
+    lockedOutline: ['The front door', 'The product page', 'Shared components', 'What users told us', 'Design principles'],
+  },
+  {
     slug: 'ibm-launch-visuals',
     company: 'ibm',
     title: 'Launch visuals for Granite 3.0 and an AI campaign',
@@ -107,23 +143,23 @@ export const cases: CaseStudy[] = [
   {
     slug: 'ibm-creative-patterns',
     company: 'ibm',
-    title: 'IBM Creative: patterns and tools for enterprise CMS work',
-    year: 'Current',
+    title: 'Think Leadership: how a C-suite hub grew into a design system',
+    year: '2026',
     type: 'Case Study',
     role: 'Senior Designer, IBM Creative',
-    scope: ['Design systems', 'Layouts', 'Tooling', 'DesignOps'],
-    lead: 'Enterprise content systems have hard limits. At IBM Creative I build reusable patterns, foundational layouts and tools that help teams work within those limits without losing design quality.',
+    scope: ['UX design', 'Information architecture', 'Page templates', 'DesignOps'],
+    lead: 'IBM needed one destination for C-suite thought leadership. The hub launched in May 2026 and kept growing. Each time it outgrew our process, I turned the problem into a reusable part: a template, a spec, a pattern, and finally a library other designers can pick up.',
     facts: [],
     sections: [
+      { title: 'The problem', paragraphs: ['Executive content had no single home, and pages were hard to build in AEM, IBM’s web platform, the way they were drawn.'] },
+      { title: 'What I did', paragraphs: ['Built two page shells, the blocks that fit them, the specs inside each block and the guidance to use them.'] },
+      { title: 'My role', paragraphs: ['I led UX across every touchpoint and the project’s DesignOps. I helped on creative, which others led.'] },
       {
-        title: 'Context',
+        title: 'A year in seven problems',
         paragraphs: [
-          'Pages are assembled in a CMS from shared components. Designers need to know which pattern to use and how content fills a component without breaking it.',
+          'The hub was never one launch. Each stage solved a problem and exposed the next one, so the system grew in the order the work needed it.',
+          'Two rules shaped every template that followed. Forms can only live on full-width pages, and the solution needs its own page after the form.',
         ],
-      },
-      {
-        title: 'What I do',
-        list: ['Design reusable patterns and foundational layouts.', 'Build small tools that take repetitive steps out of the process.', 'Write the guidance that helps other designers use them.'],
       },
     ],
     locked: true,
@@ -134,31 +170,26 @@ export const cases: CaseStudy[] = [
   {
     slug: 'accenture-performance-design-system',
     company: 'accenture',
-    title: 'Performance Design System for 14+ P&G brands',
-    year: '2022 – 2024',
+    title: 'One system, twelve brands: performance marketing for a global CPG client',
+    year: '2022 – 2023',
     type: 'Case Study',
     role: 'Visual Design Specialist, Accenture Song',
     scope: ['Design system', 'Accessibility', 'Email and banners', 'Figma plugins', 'WebGL'],
-    lead: 'Performance marketing produces thousands of emails and banners. I helped build and scale an atomic, accessible design system so more than 14 Procter & Gamble brands could produce them faster and more consistently.',
+    lead: 'The client’s brands were made by separate studios, channel by channel. I built a Figma library for each brand on one shared core, so one team could ship CRM emails, ads and hotsites faster. Then I prototyped a Figma plugin for the repetitive parts.',
     facts: [
-      { figure: '14+', text: 'P&G brands on one system.' },
+      { figure: '12', text: 'Brand libraries on one shared core.' },
       { figure: '50%+', text: 'Email open rate.' },
-      { figure: '13%', text: 'Click-to-open rate.' },
       { figure: '57 → 28%', text: 'Unsubscribe rate.' },
     ],
     sections: [
+      { title: 'The problem', paragraphs: ['The client worked with separate studios for each channel and brand. Every email started from zero, production was slow, and the emails read as heavy blocks.'] },
+      { title: 'What I did', paragraphs: ['Audited each brand, built a Figma library per brand on one shared core, designed mobile-first CRM and ad modules, and prototyped a plugin that resizes ads.'] },
+      { title: 'My role', paragraphs: ['I built all 12 brand libraries, designed the email and ad modules, and prototyped the plugin. CRM strategy, copy and account management were the team’s work.'] },
       {
-        title: 'Context',
+        title: 'Crowded media, little attention',
         paragraphs: [
-          'Without a shared system, every campaign starts close to scratch and quality varies from brand to brand and market to market.',
-        ],
-      },
-      {
-        title: 'What I did',
-        list: [
-          'Designed atomic email and banner components to WCAG 2.2.',
-          'Built WebGL and 3D banner formats.',
-          'Prototyped Figma plugins to speed up production.',
+          'Performance marketing lives in a crowded feed. Brands have to be more relevant, faster and more efficient to stay in touch with their customers, and every email or ad competes with thousands of others.',
+          'At Accenture Song we answered with a performance design system: a method that keeps production effort flat as the number of digital experiences grows, instead of the usual curve where each new piece costs as much as the first.',
         ],
       },
     ],
@@ -266,5 +297,7 @@ export const cases: CaseStudy[] = [
   },
 ];
 
-export const casesFor = (company: CompanyId) => cases.filter((c) => c.company === company);
+// Only the cases of the Work page, in its order. The other pages keep their addresses, but nothing leads to them.
+const shown = places.flatMap((p) => p.cases.map((f) => cases.find((c) => c.slug === f.slug)!));
+export const casesFor = (company: CompanyId) => shown.filter((c) => c.company === company);
 export const companyOf = (id: CompanyId) => companies.find((c) => c.id === id)!;

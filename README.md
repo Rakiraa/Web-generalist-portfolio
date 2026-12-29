@@ -5,7 +5,14 @@ Static site: **Astro** + **Carbon Design System tokens** + **IBM Plex**, hosted 
 
 ## What is in V1
 
-- **Work** (`/`): intro, content switcher, and the project index with discipline filters and a live count.
+- **Work** (`/`): intro, content switcher, and all the projects. In the intro, three words (**brand expression, craft, design
+  systems**) open the five case studies in their own line; with less room the cases open under the word. **All work** is one
+  line per project under a calendar of weeks, with six disciplines. Both fold into one line that stays on top. Every word and
+  every week is a filter. Everything is plain links and text without JavaScript.
+- **Case pages** (`/work/…`): each one opens with a blue head, the name of the case and its line drawing. From the Work page
+  the blue area of the case grows until it is that head. The Back button and “← Work” close it into its place again.
+  Three pages keep their addresses, but nothing on the site leads to them: `ibm-launch-visuals`, `accenture-cgi-pipeline` and
+  `espm-brand-to-design-language`.
 - **About** (`/about`): profile, experience, expertise, academics, recognitions, clients.
 - **Hero widget**: the clock field. Every clock is drawn on a canvas and turns clockwise between scenes:
   idle (10:10) → current weather → wind → São Paulo time, then loops (3 s holds after 2.2 s sweeps).
@@ -47,7 +54,7 @@ Manual deploy from your machine: `npx wrangler login` once, then `npm run deploy
 ## Content still to confirm
 
 - Footer availability line: “[confirm wording]”.
-- Project “for whom” column: every row shows “[for whom]”.
+- Months of many projects in `src/data/projects.ts`: they come from the dates of each role.
 - Recognitions: two years marked “[Year — to confirm]”.
 - About → Clients repeats the Expertise lists (placeholder in the design).
 - Portrait: placeholder box until a photo is added.
@@ -57,7 +64,7 @@ Manual deploy from your machine: `npx wrangler login` once, then `npm run deploy
 ## Roadmap
 
 - Memo articles: the article template and one text file per article.
-- One page per project (rows in `src/data/projects.ts` become links).
+- One page per project (a row in `src/data/projects.ts` becomes a link when it has a `page`).
 - Real `npx rafael-akira-md` package (published to npm; it can fetch a profile file from this site).
 - AI-readable profile (`/llms.txt`, `/profile.md`, JSON-LD).
 - Content, design and micro-interaction adjustments.
@@ -66,9 +73,14 @@ Manual deploy from your machine: `npx wrangler login` once, then `npm run deploy
 
 ```
 src/
-  components/        Header, Hero (clock field), Intro, ContentSwitcher, ProjectIndex, Tag, PageHeader, Footer
-  data/              site.ts, projects.ts, about.ts — all copy lives here
+  components/        Header, Hero (clock field), Intro, ContentSwitcher, AllWork, Tag, PageHeader, Footer
+  data/              site.ts, featured.ts, topics.ts, projects.ts, cases.ts, about.ts — all copy lives here
   scripts/clockfield field.js (scene generator, shared with the Figma storyboard), engine.js (canvas + motion)
+  scripts/work       words.js (the words of the intro), all.js and weeks.js (All work), drawings.js (the five line drawings), head.js (the blue
+                     head of a case page), kit.js (clock, easing, canvas, colors from the Carbon tokens)
+                     The ways between the pages: door.js (a project grows into its page, and closes again on the way back),
+                     turn.js (from one case to the next), case.js (the list at the end of a case, and which way it is),
+                     layer.js (what they share)
   styles/            carbon.scss (Gray 100 / White tokens), global.scss
   pages/             index.astro (Work), about.astro, 404.astro
 ```

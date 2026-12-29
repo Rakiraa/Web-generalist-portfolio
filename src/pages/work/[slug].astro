@@ -7,8 +7,10 @@ import Icon from '../../components/Icon.astro';
 import Tag from '../../components/Tag.astro';
 import CaseNav from '../../components/CaseNav.astro';
 import { cases, casesFor, companyOf, type CaseStudy } from '../../data/cases';
+import { places } from '../../data/featured';
 import { site } from '../../data/site';
 import cover from '../../assets/work/featured-bg.jpg';
+import '../../styles/door.scss';
 
 export const getStaticPaths = (() => cases.map((c) => ({ params: { slug: c.slug }, props: { c } }))) satisfies GetStaticPaths;
 
@@ -16,6 +18,9 @@ const { c } = Astro.props as { c: CaseStudy };
 const company = companyOf(c.company);
 const siblings = casesFor(c.company);
 const index = siblings.findIndex((s) => s.slug === c.slug);
+// the name is the one the case has on the Work page. What comes after the colon has a line of its own
+const [name, more] = c.title.split(/: (.*)/s);
+const drawing = places.flatMap((p) => p.cases).find((f) => f.slug === c.slug)?.drawing;
 const mail = `mailto:${site.email}?subject=${encodeURIComponent(`Access to the ${company.name} case: ${c.title}`)}`;
 
 // skeleton for the blurred area: bars of fixed widths, no text, so there is nothing to read under the blur
@@ -24,20 +29,32 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
 
 <Base current="work" title={`${c.title} — Rafael Akira`} description={c.lead}>
   <article class="case" data-case data-slug={c.slug}>
-    <div class="case__top" data-reveal>
-      <a class="case__back t-body-compact" href="/"><Icon name="arrow--left" /> Work</a>
-      {siblings.length > 1 && <CaseNav company={c.company} current={index} compact />}
-    </div>
+    {/* On the Work page the blue area of a case grows until it is this head: src/scripts/work/door.js */}
+    <header class="case__head" data-head>
+      <div class="case__top" data-reveal>
+        <a class="case__back t-body-compact" href="/"><Icon name="arrow--left" /> Work</a>
+        {siblings.length > 1 && index >= 0 && <CaseNav company={c.company} current={index} compact />}
+      </div>
+      {
+        drawing && (
+          <div class="case__art" data-drawing={drawing} aria-hidden="true" data-reveal>
+            <canvas />
+          </div>
+        )
+      }
+      <div class="case__say">
+        <p class="case__label mono t-label" data-reveal>{company.name.toUpperCase()} · {c.year}</p>
+        <h1 class="case__title" data-reveal><span class="case__name">{name}</span>{more && <span class="sr-only">: </span>}{more && <span class="case__line">{more}</span>}</h1>
+      </div>
+    </header>
 
-    <header class="case__head">
-      <p class="mono t-label c-link" data-reveal>{company.name.toUpperCase()} · {c.year}</p>
-      <h1 class="case__title" data-reveal>{c.title}</h1>
-      <p class="case__lead" data-reveal>{c.lead}</p>
-      <div class="case__tags" data-reveal>
+    <div class="case__intro" data-reveal>
+      <p class="case__lead">{c.lead}</p>
+      <div class="case__tags">
         <Tag label={c.type} icon="portfolio" tone="blue" />
         {c.locked ? <Tag label="NDA" icon="locked" tone="yellow" /> : <Tag label="Public" icon="dot-mark" tone="green" />}
       </div>
-    </header>
+    </div>
 
     <dl class="case__meta" data-reveal>
       <div><dt class="mono t-label c-helper">Role</dt><dd class="t-body">{c.role}</dd></div>
@@ -126,8 +143,8 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     }
 
     {
-      siblings.length > 1 && (
-        <footer class="case__more" data-reveal>
+      siblings.some((s) => s.slug !== c.slug) && (
+        <footer class="case__more" data-more data-reveal>
           <p class="mono t-label c-link">MORE FROM {company.name.toUpperCase()}</p>
           <CaseNav company={c.company} current={index} />
         </footer>
@@ -135,6 +152,27 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     }
   </article>
 </Base>
+
+<script>
+  import { isTraveling, reduceMotion } from '../../scripts/motion';
+  import { mountMore } from '../../scripts/work/case.js';
+  import { mountHead } from '../../scripts/work/head.js';
+  import { clock } from '../../scripts/work/kit.js';
+
+  let unmount: (() => void)[] | undefined;
+  document.addEventListener('astro:page-load', () => {
+    const head = document.querySelector<HTMLElement>('[data-head]');
+    if (!head || unmount) return;
+    clock.still = reduceMotion();
+    unmount = [mountHead(head, { back: isTraveling() })];
+    const more = document.querySelector<HTMLElement>('[data-more]');
+    if (more) unmount.push(mountMore(more));
+  });
+  document.addEventListener('astro:before-swap', () => {
+    unmount?.forEach((f) => f());
+    unmount = undefined;
+  });
+</script>
 
 <script>
   import { site } from '../../data/site';
@@ -175,7 +213,30 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     display: flex;
     flex-direction: column;
     gap: 48px;
-    padding: 40px var(--pf-margin) 80px;
+    padding-bottom: 80px;
+  }
+  .case > :not(.case__head) {
+    margin-inline: var(--pf-margin);
+  }
+
+  /* ---------- the head: the blue area of the Work page, as wide as the page. The name keeps its corner, bottom left, and
+     the drawing stands on the last line of the text */
+  .case__head {
+    --name: 60px;
+    --name-line: 68px;
+    --side: calc(50% - var(--pf-margin));
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 40px;
+    min-height: clamp(440px, calc(100vh - 256px), 640px);
+    padding: 24px var(--pf-margin) 40px;
+    background: var(--cds-background-brand);
+    color: var(--cds-text-on-color);
+  }
+  .case__head :global(:focus-visible) {
+    outline-color: var(--cds-text-on-color);
   }
   .case__top {
     display: flex;
@@ -183,29 +244,62 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     align-items: center;
     gap: 16px;
     min-height: 32px;
+    --cds-icon-primary: var(--cds-text-on-color);
+    --cds-text-helper: var(--cds-text-on-color);
+    --cds-border-subtle-00: color-mix(in srgb, var(--cds-text-on-color) 40%, transparent);
+    --cds-layer-hover-01: color-mix(in srgb, var(--cds-text-on-color) 16%, transparent);
   }
-  .case__back {
+  .case__back,
+  .case__back:hover {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: var(--cds-link-primary);
+    color: inherit;
     text-decoration: none;
   }
   .case__back:hover {
     text-decoration: underline;
   }
-
-  .case__head {
+  .case__art {
+    position: absolute;
+    right: var(--pf-margin);
+    bottom: 40px;
+    width: var(--side);
+    aspect-ratio: 2 / 1;
+  }
+  .case__art canvas {
+    position: absolute;
+  }
+  .case__say {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 1024px;
+    max-width: var(--side);
   }
   .case__title {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
     font-weight: 300;
-    font-size: 60px;
-    line-height: 68px;
-    color: var(--cds-text-primary);
+    font-size: 28px;
+    line-height: 36px;
+    text-wrap: balance;
+  }
+  .case__name {
+    margin-left: -3px; /* the first stem stands on the edge of the page */
+    font-size: var(--name);
+    line-height: var(--name-line);
+  }
+  /* the title is one sentence; on a line of its own its second part starts with a capital */
+  .case__line::first-letter {
+    text-transform: uppercase;
+  }
+
+  .case__intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 32px;
   }
   .case__lead {
     max-width: 720px;
@@ -217,7 +311,6 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
   .case__tags {
     display: flex;
     gap: 8px;
-    padding-top: 8px;
   }
 
   .case__meta {
@@ -467,19 +560,69 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     padding-top: 16px;
   }
 
+  @media (min-width: 1584px) {
+    .case__head {
+      --name: 68px;
+      --name-line: 76px;
+    }
+  }
+  @media (max-width: 1311px) {
+    .case__head {
+      --name: 48px;
+      --name-line: 56px;
+    }
+  }
+  @media (max-width: 1059px) {
+    .case__head {
+      --name: 36px;
+      --name-line: 44px;
+    }
+  }
   @media (max-width: 1055px) {
     .case__facts {
       grid-template-columns: repeat(2, 1fr);
     }
   }
+  /* one column: the drawing stands above the name */
+  @media (max-width: 859px) {
+    .case__head {
+      --name: 42px;
+      --name-line: 50px;
+      --side: 100%;
+      min-height: 0;
+    }
+    .case__art {
+      position: relative;
+      right: auto;
+      bottom: auto;
+      width: min(100%, 440px);
+    }
+  }
   @media (max-width: 671px) {
     .case {
       gap: 32px;
-      padding: 32px var(--pf-margin) 64px;
+      padding-bottom: 64px;
+    }
+    .case__head {
+      --name: 32px;
+      --name-line: 40px;
+      gap: 32px;
+      padding: 16px var(--pf-margin) 32px;
+    }
+    .case__say {
+      gap: 8px;
     }
     .case__title {
-      font-size: 32px;
-      line-height: 40px;
+      gap: 8px;
+      font-size: 16px;
+      line-height: 24px;
+    }
+    .case__name {
+      margin-left: -1px;
+    }
+    .case__intro {
+      flex-direction: column;
+      gap: 16px;
     }
     .case__lead {
       font-size: 16px;

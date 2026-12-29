@@ -14,18 +14,20 @@ const list = casesFor(company);
 const prev = list[(current - 1 + list.length) % list.length];
 const next = list[(current + 1) % list.length];
 const pad = (n: number) => String(n).padStart(2, '0');
+// the name of a case, and what comes after the colon
+const parts = (title: string) => title.split(/(?=: )(.*)/s);
 ---
 
 {
   compact ? (
     <nav class="cn cn--compact" aria-label="Case studies from this company">
-      <a class="cn__step" href={`/work/${prev.slug}/`} aria-label={`Previous case: ${prev.title}`}>
+      <a class="cn__step" href={`/work/${prev.slug}/`} data-astro-prefetch="viewport" aria-label={`Previous case: ${prev.title}`}>
         <Icon name="chevron--left" />
       </a>
       <span class="mono t-label c-helper">
         {pad(current + 1)} / {pad(list.length)}
       </span>
-      <a class="cn__step" href={`/work/${next.slug}/`} aria-label={`Next case: ${next.title}`}>
+      <a class="cn__step" href={`/work/${next.slug}/`} data-astro-prefetch="viewport" aria-label={`Next case: ${next.title}`}>
         <Icon name="chevron--right" />
       </a>
     </nav>
@@ -36,7 +38,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
           <li>
             <a class="cn__item" href={`/work/${c.slug}/`} aria-current={i === current ? 'page' : undefined}>
               <span class="mono t-label c-helper">{pad(i + 1)}</span>
-              <span class="cn__title">{c.title}</span>
+              <span class="cn__title"><span class="cn__name">{parts(c.title)[0]}</span><span>{parts(c.title)[1]}</span></span>
               <span class="cn__meta mono t-label c-helper">
                 {c.locked && <Icon name="locked" />}
                 {c.year}

@@ -49,11 +49,11 @@ export const proof: [string, string][] = [
   ['10,000', 'Granite 3.0 downloads in its first 24 hours'],
 ];
 
-export const work = projects.map((p) => ({
-  n: p.n,
-  title: p.title.replace(/ [-—] /, ' · '),
+export const work = projects.map((p, i) => ({
+  n: String(i + 1).padStart(2, '0'),
+  title: `${p.who} · ${p.title}`,
   type: p.type.toLowerCase(),
-  access: p.access.toLowerCase(),
+  access: p.status.toLowerCase(),
 }));
 
 // "Apr 2024 – Present" → "2024–now", "Dec 2018 – Dec 2019" → "2018–2019", "Apr 2018 – Dec 2018" → "2018"

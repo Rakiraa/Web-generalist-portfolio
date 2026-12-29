@@ -256,6 +256,21 @@ html.has-pointer * {
   background: #fff;
   opacity: 0.7;
 }
+// on the blue areas the ring, the dot and the caret are white. Over a link the dot is a light blue that only lightens what is
+// under it, so the white letters stay as they are
+.pointer.is-on-blue {
+  --pf-pointer-soft: color-mix(in srgb, var(--cds-text-on-color) 40%, transparent);
+}
+.pointer.is-on-blue::after {
+  background: var(--cds-text-on-color);
+}
+.pointer.is-on-blue.is-over {
+  mix-blend-mode: lighten;
+}
+.pointer.is-on-blue.is-over::after {
+  background: color-mix(in srgb, var(--cds-text-on-color) 60%, var(--cds-background-brand));
+  opacity: 1;
+}
 .pointer.is-out {
   opacity: 0;
 }

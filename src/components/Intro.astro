@@ -1,9 +1,11 @@
 ---
 import Icon from './Icon.astro';
 import { site } from '../data/site';
+import { topics } from '../data/topics';
+import '../styles/door.scss';
 ---
 
-<section class="intro" aria-labelledby="intro-statement">
+<section class="intro" data-words aria-labelledby="intro-statement">
   <div class="intro__kicker">
     <p class="kicker" data-reveal>Hey! I'm <em>Akira →</em><br />Senior Designer based in São Paulo ↷</p>
     <div class="snippet" data-reveal>
@@ -14,16 +16,45 @@ import { site } from '../data/site';
       <span class="snippet__toast t-body-compact" role="status" aria-live="polite"></span>
     </div>
   </div>
-  <p class="statement" id="intro-statement" data-reveal>
-    <span class="c-secondary">Rafael Akira</span> <span class="st-dim">is a <em>systems thinker</em> and <em>designer</em>{' '}<br class="desk" />based in São Paulo, with <em>ten years</em> across intersection of</span>{' '}<em class="c-secondary">brand expression</em>, <em
-      class="c-secondary">craft</em
-    > <span class="st-dim">&amp;</span> <em class="c-secondary">design systems</em>.
-  </p>
+  <div class="statement" id="intro-statement" data-reveal>
+    <span class="kw-top"><span class="c-secondary">Rafael Akira</span> <span class="st-dim">is a <em>systems thinker</em> and <em>designer</em>{' '}<br class="desk" />based in São Paulo, with <em>ten years</em> across intersection of</span></span>
+    <span class="kw-line" data-line><span class="kw-strip" data-strip>{
+      topics.map((t) => (
+        <span class="kw" data-topic={t.id}>
+          <button type="button" class="kw__word c-secondary" aria-expanded="false" aria-label={`${t.word}, ${t.cases.length} case ${t.cases.length > 1 ? 'studies' : 'study'}`}>
+            <em>{t.word}</em><span class="kw__n mono" aria-hidden="true">{t.cases.length}</span>
+          </button>
+          <span class="kw__open" role="list" aria-label={`Case studies: ${t.word}`}>
+            <span class="kw__in">
+              {t.cases.map((c) => (
+                <span role="listitem">
+                  <a class="kw__case" href={`/work/${c.slug}/`} data-astro-prefetch="viewport" data-drawing={c.drawing} aria-label={`${c.name}. ${c.line}. ${c.place.name}, ${c.place.status}.`}>
+                    <span class="kw__art"><canvas aria-hidden="true" /></span>
+                    <span class="kw__name">{c.name}</span>
+                  </a>
+                </span>
+              ))}
+            </span>
+          </span>
+          <span class="kw__after st-dim">{t.after}</span>
+        </span>
+      ))
+    }</span></span>
+  </div>
   <p class="statement statement--now" data-reveal>Currently at <a href="https://www.ibm.com" rel="noopener">IBM</a>.</p>
   <a class="cue" href="#content" aria-label="Skip to content" data-reveal>↓</a>
 </section>
 
 <script>
+  import { reduceMotion } from '../scripts/motion';
+  import { clock } from '../scripts/work/kit.js';
+  import { mountWords } from '../scripts/work/words.js';
+
+  document.addEventListener('astro:page-load', () => {
+    clock.still = reduceMotion();
+    const root = document.querySelector<HTMLElement>('[data-words]:not([data-mounted])');
+    if (root) mountWords(root);
+  });
   // checked on every page load, in case a swap renders a fresh intro
   document.addEventListener('astro:page-load', () => document.querySelectorAll<HTMLButtonElement>('[data-copy]:not([data-bound])').forEach((btn) => {
     btn.dataset.bound = '';
@@ -44,6 +75,7 @@ import { site } from '../data/site';
 
 <style>
   .intro {
+    position: relative;
     padding: 24px var(--pf-margin);
     background: var(--cds-background);
   }
@@ -155,4 +187,66 @@ import { site } from '../data/site';
       line-height: 40px;
     }
   }
+</style>
+
+<style is:global>
+  /* ---- the three words */
+  .kw-top, .kw-line { display: block; }
+  .is-still * { transition: none !important; }
+  .kw { white-space: nowrap; }
+  .kw__after { white-space: pre; }
+  .kw__word { position: relative; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: inherit; color: var(--cds-text-secondary); cursor: pointer; transition: color 110ms cubic-bezier(.2,0,.38,.9); -webkit-tap-highlight-color: transparent; }
+  .kw__n { display: inline-block; margin-left: 4px; font-size: 14px; line-height: 14px; font-weight: 400; letter-spacing: 0; vertical-align: 1.35em; color: var(--cds-link-primary); }
+  .is-open > .kw__word, .kw__word:hover { color: var(--cds-text-primary); }
+  .kw__word:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; }
+  .kw__open { visibility: hidden; pointer-events: none; letter-spacing: 0; }
+  .is-open > .kw__open { visibility: visible; pointer-events: auto; }
+  .kw__case { color: inherit; }
+  .kw__case:hover { color: inherit; text-decoration: none; }
+  .kw__art, .kw__name { display: block; }
+  .kw__art { position: relative; flex: none; }
+  .kw__art canvas { position: absolute; left: -8px; top: -8px; pointer-events: none; }
+  .kw__in > span { display: block; }
+  .last-page .kw__open { display: none; }
+
+  /* the window */
+  .kw__open { background: var(--cds-background-brand); color: var(--cds-text-on-color); }
+  .kw__case { transition: background 110ms cubic-bezier(.2,0,.38,.9); }
+  .kw__in > :not(:only-child) > .kw__case.is-hot { background: color-mix(in srgb, var(--cds-text-on-color) 12%, transparent); }
+  .kw__case:focus-visible { outline: 2px solid var(--cds-text-on-color); outline-offset: -4px; }
+
+  /* on a computer it opens in its own line, and the other words make room */
+  .is-wide .kw-strip { display: inline-flex; white-space: pre; }
+  .is-wide .kw { display: inline-flex; }
+  .is-wide .kw + .kw { margin-left: 0.25em; }
+  .is-wide .kw__after { white-space: pre; }
+  .is-wide .kw-strip { transition: transform 400ms cubic-bezier(.4,.14,.3,1); }
+  .is-wide .kw-line.is-tight { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
+  .is-wide .kw-line { overflow: clip; overflow-clip-margin: 0; margin-left: -10px; padding-left: 10px; }
+  .kw__word { transition: background 150ms cubic-bezier(.2,0,.38,.9), color 110ms cubic-bezier(.2,0,.38,.9), box-shadow 150ms cubic-bezier(.2,0,.38,.9); }
+  .is-open > .kw__word { background: var(--cds-background-brand); box-shadow: -10px 0 0 var(--cds-background-brand); color: var(--cds-text-on-color); }
+  .is-open > .kw__word .kw__n { color: var(--cds-text-on-color); }
+  .is-wide .kw__open { display: block; width: 0; height: 56px; overflow: hidden; transition: width 400ms cubic-bezier(.4,.14,.3,1), visibility 0s 400ms; }
+  .is-wide .is-open > .kw__open { width: var(--w); transition: width 400ms cubic-bezier(.4,.14,.3,1); }
+  .is-wide .kw__in { display: flex; width: max-content; height: 56px; padding-left: 12px; }
+  .is-wide .kw__case { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px 0 12px; }
+  .is-wide .kw__art { width: 72px; height: 36px; }
+  .is-wide .kw__name { width: max-content; max-width: 168px; font-size: 16px; line-height: 20px; font-weight: 400; white-space: normal; text-wrap: balance; }
+
+  /* with less room each word has a line, and the case studies open under it */
+  .intro:not(.is-wide) .kw { display: grid; grid-template-columns: max-content 1fr; }
+  .intro:not(.is-wide) .kw__open { grid-column: 1 / -1; order: 3; display: grid; grid-template-rows: 0fr; overflow: hidden; margin-left: -10px; width: calc(100% + 10px); transition: grid-template-rows 400ms cubic-bezier(.4,.14,.3,1), visibility 0s 400ms; }
+  .intro:not(.is-wide) .is-open > .kw__open { grid-template-rows: 1fr; transition: grid-template-rows 400ms cubic-bezier(.4,.14,.3,1); }
+  .intro:not(.is-wide) .kw__in { min-height: 0; overflow: hidden; }
+  .intro:not(.is-wide) .kw__case { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 8px 16px 8px 10px; }
+  .intro:not(.is-wide) .kw__art { width: 96px; height: 48px; }
+  .intro:not(.is-wide) .kw__name { font-size: 16px; line-height: 22px; font-weight: 400; white-space: normal; text-wrap: balance; }
+
+  /* without JavaScript every word is open */
+  html:not(.js) .kw__open { visibility: visible; pointer-events: auto; grid-template-rows: 1fr !important; }
+
+  @media (max-width: 671px) {
+    .kw__n { font-size: 12px; margin-left: 2px; vertical-align: 0.9em; }
+  }
+  @media (prefers-reduced-motion: reduce) { [data-words] * { transition-duration: 0s !important; transition-delay: 0s !important; } }
 </style>

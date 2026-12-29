@@ -57,6 +57,12 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString(
         document.addEventListener('astro:after-swap', apply);
       })();
     </script>
+    <script is:inline>
+      // The pages move by the scripts of the site (src/scripts/motion.ts), and never by the browser's own transition. The
+      // router would start one all the same: it holds the page still for its two pictures, and the pointer finds nothing
+      // under it until it is over.
+      document.startViewTransition = undefined;
+    </script>
     <ClientRouter fallback="swap" />
   </head>
   <body>

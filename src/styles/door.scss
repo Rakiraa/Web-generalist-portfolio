@@ -1,0 +1,129 @@
+// The blue area that grows from a project until it is the head of its page, and closes into it again on the way back
+// (src/scripts/work/door.js), and the texts that change from one case to the next (turn.js). The two pages of a way have
+// their own styles, so these are part of both.
+.door {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: var(--cds-background-brand);
+  color: var(--cds-text-on-color);
+  font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  pointer-events: none;
+
+  > canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+  }
+}
+
+.door__text {
+  margin: 0;
+
+  > span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    line-height: normal;
+    white-space: pre;
+    transform-origin: 0 0;
+  }
+}
+
+.door__copy {
+  position: absolute !important;
+  color: inherit !important;
+  white-space: nowrap;
+
+  svg {
+    color: inherit !important;
+  }
+}
+
+// the page takes its time: after a moment a line on the lower edge of the blue says that it is on its way
+.door__wait,
+.case__head.is-asked::after {
+  position: absolute;
+  height: 2px;
+  background: currentcolor;
+  transform-origin: 0 0;
+  animation: door-wait 8s cubic-bezier(0, 0.6, 0.2, 1) 400ms both;
+}
+
+.case__head.is-asked::after {
+  content: '';
+  inset: auto 0 0;
+}
+
+@keyframes door-wait {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(0.94);
+  }
+}
+
+// from one case to the next, the texts of both are on their way, and the head waits to say its own
+.case__head.is-turning :is(.case__label, .case__title, .cn--compact .t-label) {
+  opacity: 0;
+}
+
+.case__turn {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  :is(p, div, span, canvas) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
+    white-space: pre;
+  }
+
+  // one line, as high as its letters
+  > p {
+    right: 0;
+    clip-path: inset(0 -16px);
+  }
+}
+
+// a drawing, with the lines that stand on the edge of its box
+.case__turn > div,
+.case__head.is-turning [data-drawing] {
+  clip-path: inset(-8px -16px);
+}
+
+// a project, or the head of a page, that is in the door now. Its links work all the same
+.is-away {
+  opacity: 0 !important;
+}
+
+// the page that goes, under the next one, until it is covered
+.last-page {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  overflow: hidden;
+  font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  pointer-events: none;
+
+  > div {
+    position: absolute;
+  }
+
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

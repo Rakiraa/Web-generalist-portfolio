@@ -1,0 +1,619 @@
+---
+// All work: a sentence, the calendar of weeks, and one line of words for each project. It can be read without a script;
+// src/scripts/work/all.js turns every word and every week into a filter.
+import '../styles/door.scss';
+import Icon from './Icon.astro';
+import { paths } from '../data/discipline-icons';
+import { places } from '../data/featured';
+import { disciplines, projects, roles, type Month } from '../data/projects';
+
+const drawings = Object.fromEntries(places.flatMap((p) => p.cases.map((c) => [c.slug, c.drawing])));
+const month = (m?: Month) => m?.join('-');
+const [year, first] = projects.map((p) => p.from).reduce((a, b) => (a[0] * 12 + a[1] <= b[0] * 12 + b[1] ? a : b));
+const since = new Date(Date.UTC(year, first - 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+const rows = projects.map((p) => ({
+  ...p,
+  drawing: p.page && drawings[p.page],
+  // the order of the words is the order they are read in
+  words: [
+    ...p.d.map((d) => ({ kind: 'craft', text: disciplines[d] })),
+    { kind: 'who', text: p.who },
+    { kind: 'type', text: p.type },
+    { kind: 'status', text: p.status },
+    { kind: 'year', text: String(p.from[0]) },
+  ],
+}));
+---
+
+<section class="aw" aria-label="All work" id="all-work">
+  <div class="aw__room" data-reveal>
+    <div class="aw__block" data-all-work data-roles={JSON.stringify(roles)}>
+      <div class="aw__head">
+        <h2 class="aw__say">{projects.length} projects, from {since} to today.</h2>
+      </div>
+      <div class="aw__stick">
+        <div class="aw__weeks" data-canvas></div>
+        <div class="aw__bar">
+          <p class="aw__short" aria-hidden="true"></p>
+          <div class="aw__facets" role="group" aria-label="Disciplines">
+            {
+              Object.entries(disciplines).map(([id, name]) => (
+                <button type="button" class="aw__facet" data-word={name} aria-pressed="false" aria-label={name}>
+                  <span class="aw__fname">{name}</span>
+                  <svg viewBox="0 0 32 32" width="16" height="16" fill="currentColor" aria-hidden="true"><path d={paths[id]} /></svg>
+                  <span class="aw__fn mono" aria-hidden="true" />
+                </button>
+              ))
+            }
+          </div>
+          <button type="button" class="aw__reset" aria-label="Clear the filter" disabled>
+            <svg viewBox="0 0 32 32" width="16" height="16" fill="currentColor" aria-hidden="true"><path d={paths.reset} /></svg>
+          </button>
+        </div>
+      </div>
+      <ul class="aw__list">
+        {
+          rows.map((p) => (
+            <li class="aw__row" data-from={month(p.from)} data-to={month(p.to)} data-drawing={p.drawing}>
+              {p.page ? (
+                <a class="aw__title" href={`/work/${p.page}/`}>
+                  {p.title}
+                  <span class="aw__go">
+                    <Icon name="arrow--right" size={32} />
+                  </span>
+                </a>
+              ) : (
+                <span class="aw__title">{p.title}</span>
+              )}
+              <div class="aw__words">
+                {p.words.map((w) => (
+                  <Fragment>
+                    <span data-kind={w.kind}>{w.text}</span>{' '}
+                  </Fragment>
+                ))}
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+      <template><Icon name="close" size={20} /></template>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { isReturning, isTraveling, reduceMotion, ScrollTrigger } from '../scripts/motion';
+  import { mountAllWork } from '../scripts/work/all.js';
+  import { clock } from '../scripts/work/kit.js';
+
+  let unmount: ReturnType<typeof mountAllWork> | undefined;
+  let choice: ReturnType<ReturnType<typeof mountAllWork>> | undefined;
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-all-work]');
+    if (!root || unmount) return;
+    clock.still = reduceMotion();
+    unmount = mountAllWork(root, {
+      back: isReturning(),
+      choice: isTraveling() ? choice : undefined, // the list is still the one the visitor had chosen
+      onHeight: () => ScrollTrigger.refresh(),
+    });
+  });
+  document.addEventListener('astro:before-swap', () => {
+    if (unmount) choice = unmount();
+    unmount = undefined;
+  });
+</script>
+
+<style is:global>
+  .aw {
+    padding: 40px var(--pf-margin) 80px;
+    overflow-anchor: none; /* the lines move by script: the page must not follow one of them */
+  }
+  .aw__room {
+    container-type: inline-size;
+  }
+  .aw__block {
+    --phone: 0;
+    --weeks: 188px;
+    --line: 52px;
+    position: relative;
+    letter-spacing: 0.01em;
+  }
+
+  /* the sentence. Its place is ready for two lines, so nothing below it moves while it writes itself again */
+  .aw__head {
+    display: flex;
+    align-items: flex-end;
+    min-height: 104px;
+    padding-bottom: 20px;
+  }
+  .aw__say {
+    margin-left: -2px;
+    font-weight: 300;
+    font-size: 42px;
+    line-height: var(--line);
+    letter-spacing: 0;
+    text-wrap: pretty;
+    color: var(--cds-text-helper);
+  }
+  .is-tight {
+    --line: 44px;
+  }
+  .is-tight .aw__head {
+    min-height: 100px;
+  }
+  .is-tight .aw__say {
+    font-size: 36px;
+  }
+  .aw__say em {
+    font-style: normal;
+    color: var(--cds-text-primary);
+  }
+  .aw__say em.is-maybe {
+    color: var(--cds-link-primary);
+  }
+  .aw__count {
+    display: inline-flex;
+    height: var(--line);
+    overflow: hidden;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+    color: var(--cds-text-primary);
+  }
+  .aw__digit {
+    display: block;
+    width: 0.6em;
+    transition: width 240ms var(--pf-ease-productive);
+  }
+  .aw__digit > span {
+    display: block;
+    transition: transform 400ms var(--pf-ease-expressive);
+  }
+  .aw__digit b {
+    display: block;
+    font-weight: 300;
+  }
+  .aw__digit.is-off {
+    width: 0;
+    overflow: hidden;
+  }
+  .aw__chip {
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid var(--cds-background-brand);
+    background: none;
+    font: inherit;
+    line-height: 1;
+    letter-spacing: inherit;
+    white-space: nowrap;
+    color: var(--cds-text-primary);
+    cursor: pointer;
+    transition: color var(--pf-fast);
+  }
+  .aw__chip span {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: 0.06em;
+    color: var(--cds-text-helper);
+  }
+  .aw__chip svg {
+    display: block;
+  }
+  .aw__chip:hover,
+  .aw__chip:hover span {
+    color: var(--cds-link-primary);
+  }
+
+  /* the weeks */
+  .aw__weeks {
+    position: relative;
+    height: var(--weeks);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html:not(.js) .aw__weeks {
+    display: none; /* the calendar is drawn by the script */
+  }
+  .aw__weeks canvas {
+    position: absolute;
+    top: 0;
+    left: -12px;
+    display: block;
+  }
+  .aw__grip {
+    position: absolute;
+    top: -14px;
+    left: -10px;
+    width: 20px;
+    height: 28px;
+    pointer-events: none;
+  }
+
+  /* the calendar folds into one line of time when the page scrolls, and stays at the top with the six disciplines */
+  .aw__stick {
+    position: sticky;
+    top: calc(var(--folded, 72px) - var(--weeks));
+    z-index: 2;
+  }
+  .aw__stick::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--weeks) - var(--folded, 72px)) calc(var(--pf-margin) * -1) 0;
+    background: color-mix(in srgb, var(--cds-background) 74%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    backdrop-filter: blur(20px) saturate(1.2);
+    opacity: 0;
+  }
+  .is-folded .aw__stick::before {
+    opacity: 1;
+  }
+  .aw__bar {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    height: 48px;
+    border: solid var(--cds-border-subtle-01);
+    border-width: 1px 0;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  html:not(.js) .aw__bar {
+    display: none;
+  }
+  .aw__short {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    line-height: 46px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--cds-text-helper);
+    font-variant-numeric: tabular-nums;
+  }
+  .aw__short b {
+    margin-right: 8px;
+    font-weight: 400;
+    color: var(--cds-text-primary);
+  }
+  .aw__facets {
+    display: flex;
+  }
+  .aw__facet {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    white-space: nowrap;
+    color: var(--cds-text-secondary);
+    cursor: pointer;
+    transition: color var(--pf-fast) var(--pf-ease-productive);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .aw__facet::after {
+    content: '';
+    position: absolute;
+    right: 16px;
+    bottom: -1px;
+    left: 16px;
+    height: 2px;
+    background: var(--cds-background-brand);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 150ms var(--pf-ease-expressive);
+  }
+  .aw__facet :is(svg, .aw__fn) {
+    color: var(--cds-text-helper);
+    transition: color var(--pf-fast) var(--pf-ease-productive);
+  }
+  .aw__fn {
+    min-width: 15px;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: left;
+  }
+  .aw__facet:is([aria-pressed='true'], .is-near),
+  .aw__facet:is([aria-pressed='true'], .is-near) svg {
+    color: var(--cds-text-primary);
+  }
+  .aw__facet[aria-pressed='true']::after {
+    transform: none;
+  }
+  .aw__facet.is-empty,
+  .aw__facet.is-empty :is(svg, .aw__fn) {
+    color: var(--cds-text-disabled);
+  }
+  .aw__reset {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    margin-right: -16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cds-text-primary);
+    cursor: pointer;
+    transition: opacity 150ms var(--pf-ease-productive);
+  }
+  .aw__reset:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .aw__bar button:focus-visible {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: -2px;
+  }
+  @container (max-width: 1279px) {
+    .aw__fname {
+      display: none;
+    }
+    .aw__facet {
+      padding: 0 12px;
+    }
+    .aw__facet::after {
+      right: 12px;
+      left: 12px;
+    }
+  }
+
+  /* the lines, before the script and without it */
+  .aw__list {
+    margin-top: 20px;
+  }
+  .aw__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 24px;
+    padding: 5px 0;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .aw__title {
+    white-space: nowrap;
+    color: var(--cds-text-primary);
+    transition: color 150ms var(--pf-ease-productive);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .aw__row > .aw__title {
+    flex: 0 0 25%;
+    min-width: 320px;
+  }
+  .aw__words {
+    flex: 1 1 0;
+    min-width: 280px;
+    font-weight: 300;
+    color: var(--cds-text-secondary);
+  }
+  .aw__words > span {
+    margin-right: 0.75em;
+  }
+  .aw__go {
+    display: none;
+  }
+
+  /* the lines, with it */
+  html.js .aw__list {
+    margin-top: 0;
+  }
+  html.js .aw__block:not(.is-on) .aw__list,
+  .aw__board {
+    height: clamp(462px, calc(100vh - 192px - var(--weeks)), 594px);
+    margin-top: 20px;
+    overflow: hidden;
+  }
+  html.js .aw__block:not(.is-on) .aw__list {
+    opacity: 0;
+  }
+  html.js .aw__block:not(.is-here) .aw__board {
+    opacity: 0;
+  }
+  .aw__board {
+    position: relative;
+    touch-action: pan-y;
+    transition: height 400ms var(--pf-ease-expressive);
+  }
+  .is-on .aw__row {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: block;
+    padding: 0;
+  }
+  .is-on .aw__row > .aw__title {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-width: 0;
+    line-height: 1.3;
+    transform-origin: 0 0;
+  }
+  .is-on .aw__words {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 0;
+    height: 2em;
+    overflow: hidden;
+  }
+  .aw__word {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 2em;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 300;
+    line-height: 2em;
+    letter-spacing: inherit;
+    white-space: nowrap;
+    color: var(--cds-text-helper);
+    cursor: pointer;
+    transition: color 150ms var(--pf-ease-productive), opacity var(--pf-fast);
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* the space between two words belongs to them, half each */
+  .aw__word::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.52em;
+  }
+  .aw__word.is-cut {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .aw__word.is-asked {
+    color: var(--cds-link-primary);
+  }
+  .aw__word.is-kept {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+  }
+  .is-off :is(.aw__title, .aw__word, .aw__word.is-asked) {
+    color: var(--cds-text-disabled);
+  }
+  @media (hover: hover) {
+    .aw__word:not(.is-asked):hover {
+      color: var(--cds-text-primary);
+    }
+    a.aw__title:hover {
+      color: var(--cds-text-primary);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.2em;
+    }
+  }
+  .is-on .aw__go {
+    display: inline-block;
+    margin-left: 0.36em;
+    color: var(--cds-link-primary);
+    opacity: 0;
+    transform: translateX(-0.2em);
+    transition: opacity var(--pf-fast), transform 150ms var(--pf-ease-productive);
+  }
+  .aw__go svg {
+    display: block;
+    width: 0.62em;
+    height: 0.62em;
+  }
+  .is-large .is-hot .aw__go,
+  .is-one .aw__go,
+  .is-large .aw__title:focus-visible .aw__go {
+    opacity: 1;
+    transform: none;
+  }
+  .aw__block :is(.aw__title, .aw__word):focus-visible {
+    outline-offset: -1px;
+  }
+  .aw__mark,
+  .aw__axis {
+    position: absolute;
+    width: 2px;
+    background: var(--cds-background-brand);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .aw__mark {
+    transition: opacity var(--pf-fast);
+  }
+  .aw__mark.is-on {
+    opacity: 1;
+  }
+  .aw__axis {
+    top: 0;
+    left: 0;
+    z-index: 1;
+  }
+  .aw__sketch {
+    position: absolute;
+    top: 0;
+    left: 0;
+    cursor: pointer;
+  }
+
+  /* a phone: the sentence stays at the top, and the calendar folds under it into one line */
+  @container (max-width: 859px) {
+    .aw__block {
+      --phone: 1;
+      --weeks: 246px;
+      --folded: 52px;
+      --line: 30px;
+    }
+    .aw__block .aw__head {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      min-height: 104px;
+      padding: 8px 0 12px;
+      background: var(--cds-background);
+    }
+    .aw__block .aw__say {
+      margin-left: -1px;
+      font-size: 24px;
+    }
+    .aw__block .is-small {
+      --line: 26px;
+      font-size: 20px;
+      line-height: 26px;
+    }
+    .aw__chip svg {
+      width: 16px;
+      height: 16px;
+    }
+    .aw__stick {
+      top: calc(104px - (var(--weeks) - var(--folded)));
+      background: var(--cds-background);
+    }
+    .aw__stick::before,
+    .aw__short {
+      display: none;
+    }
+    .aw__facets {
+      flex: 1;
+    }
+    .aw__facet {
+      flex: 1;
+      justify-content: center;
+      gap: 5px;
+      padding: 0;
+    }
+    .aw__facet::after {
+      right: 4px;
+      left: 4px;
+    }
+    .aw__fn {
+      min-width: 0;
+    }
+    .aw__reset {
+      width: 44px;
+      margin-right: -12px;
+    }
+    html.js .aw__block:not(.is-on) .aw__list,
+    .aw__board {
+      height: 1232px;
+      margin-top: 8px;
+    }
+    .aw__word {
+      font-weight: 400;
+    }
+    .is-on .aw__words {
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+      mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+    }
+  }
+
+  @media (max-width: 671px) {
+    .aw {
+      padding: 32px var(--pf-margin) 64px;
+    }
+  }
+</style>
