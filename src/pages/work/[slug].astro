@@ -6,6 +6,7 @@ import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
 import Tag from '../../components/Tag.astro';
 import CaseNav from '../../components/CaseNav.astro';
+import ChapterRuler from '../../components/case/ChapterRuler.astro';
 import AccessGate from '../../components/case/AccessGate.astro';
 import { cases, casesFor, companyOf, type CaseStudy } from '../../data/cases';
 import { places } from '../../data/featured';
@@ -26,10 +27,19 @@ const mail = `mailto:${site.email}?subject=${encodeURIComponent(`Access to the $
 
 // skeleton for the blurred area: bars of fixed widths, no text, so there is nothing to read under the blur
 const bars = [96, 88, 92, 64, 90, 84, 72];
+
+// the chapters of the page for the ruler at the top edge, in their order. Every id is on a part of the page below
+const idOf = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const chapters = [
+  { id: 'overview', title: 'Overview', icon: 'portfolio' },
+  ...c.sections.map((t) => ({ id: idOf(t.title), title: t.title })),
+  ...(c.locked ? [{ id: 'full-case', title: 'Full case', icon: 'locked' }] : []),
+];
 ---
 
 <Base current="work" title={`${c.title} — Rafael Akira`} description={c.lead}>
   <article class="case" data-case data-slug={c.slug}>
+    <ChapterRuler chapters={chapters} />
     {/* On the Work page the blue area of a case grows until it is this head: src/scripts/work/door.js */}
     <header class="case__head" data-head>
       <div class="case__top" data-reveal>
@@ -49,7 +59,7 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
       </div>
     </header>
 
-    <div class="case__intro" data-reveal>
+    <div class="case__intro" id="overview" tabindex="-1" data-reveal>
       <p class="case__lead">{c.lead}</p>
       <div class="case__tags">
         <Tag label={c.type} icon="portfolio" tone="blue" />
@@ -88,7 +98,7 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     <div class="case__body">
       {
         c.sections.map((s) => (
-          <section class="case__section" data-reveal>
+          <section class="case__section" id={idOf(s.title)} tabindex="-1" data-reveal>
             <h2 class="case__h2">{s.title}</h2>
             <div class="case__text">
               {s.paragraphs?.map((p) => <p>{p}</p>)}
@@ -105,7 +115,7 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
 
     {
       c.locked && (
-        <section class="nda" aria-labelledby="gate-title">
+        <section class="nda" id="full-case" tabindex="-1" aria-labelledby="gate-title">
           <div class="nda__ghost" aria-hidden="true" inert>
             {(c.lockedOutline ?? []).map((t, i) => (
               <div class="nda__block">
@@ -150,6 +160,16 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
     unmount = [mountHead(head, { back: isTraveling() })];
     const more = document.querySelector<HTMLElement>('[data-more]');
     if (more) unmount.push(mountMore(more));
+    // the ruler belongs to the case: above it are the clock and the menu of the site
+    const ruler = document.querySelector<HTMLElement>('[data-ruler]');
+    if (ruler) {
+      const off = new AbortController();
+      const seen = () => ruler.classList.toggle('is-in', head.getBoundingClientRect().top <= 24);
+      for (const event of ['scroll', 'resize']) window.addEventListener(event, seen, { passive: true, signal: off.signal });
+      document.addEventListener('door:land', seen, { signal: off.signal });
+      seen();
+      unmount.push(() => off.abort());
+    }
   });
   document.addEventListener('astro:before-swap', () => {
     unmount?.forEach((f) => f());
@@ -158,6 +178,26 @@ const bars = [96, 88, 92, 64, 90, 84, 72];
 </script>
 
 <style>
+  /* the ruler comes in when the case is at the top of the window, and leaves while the blue area is on its way */
+  .case > :global(nav.ruler.ruler) {
+    margin: 0; /* from edge to edge */
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 240ms cubic-bezier(0.2, 0, 0.38, 0.9), visibility 240ms;
+  }
+  :global(html:not(:has(.door, .is-turning, .is-asked))) .case > :global(nav.ruler.ruler.is-in) {
+    opacity: 1;
+    visibility: visible;
+  }
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .case > :global(nav.ruler.ruler) {
+      transition: none;
+    }
+  }
+
   .case {
     display: flex;
     flex-direction: column;

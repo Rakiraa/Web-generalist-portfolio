@@ -1,0 +1,73 @@
+---
+// Chapter ruler: a hairline at the top edge that opens into a pane of frosted glass, marked like a watch. Each chapter is
+// as wide as it is long; its name shows only on hover or focus. On touch screens a tap opens a list instead.
+// Behavior and drawing: src/scripts/ruler.ts. Every item points to a <section id> on the page.
+import Icon from '../Icon.astro';
+interface Props { chapters: { id: string; n?: string; title: string; icon?: string }[] }
+const { chapters } = Astro.props;
+---
+<nav class="ruler" aria-label="Chapters" data-ruler>
+  <div class="ruler__glass"></div>
+  <canvas aria-hidden="true"></canvas>
+  <ol class="ruler__track">
+    {chapters.map((c, i) => <li><a href={`#${c.id}`} tabindex={i ? -1 : 0} aria-label={`${c.n ? `${c.n} ` : ''}${c.title}`} data-mark={c.n || c.icon ? '' : undefined}></a></li>)}
+  </ol>
+  <div class="ruler__names" aria-hidden="true">
+    {chapters.map((c) => <div class="ruler__name">{c.n ? <b>{c.n}</b> : c.icon && <Icon name={c.icon} />}<span>{c.title}</span></div>)}
+  </div>
+  <button class="ruler__tap" type="button" aria-expanded="false" aria-controls="ruler-sheet"><span class="sr-only">Chapters</span></button>
+  <ol class="ruler__sheet" id="ruler-sheet" hidden>
+    {chapters.map((c) => <li><a href={`#${c.id}`}><span>{c.n ? <b>{c.n}</b> : c.icon && <Icon name={c.icon} />}</span>{c.title}</a></li>)}
+  </ol>
+</nav>
+
+<script>
+  import { mountRuler } from '../../scripts/ruler';
+  let stop: (() => void) | null = null;
+  document.addEventListener('astro:page-load', () => {
+    stop?.();
+    const el = document.querySelector<HTMLElement>('[data-ruler]');
+    stop = el ? mountRuler(el) : null;
+  });
+  document.addEventListener('astro:before-swap', () => { stop?.(); stop = null; });
+</script>
+
+<style>
+  .ruler { position: fixed; inset: 0 0 auto 0; z-index: 10; height: 24px; }
+  .ruler.is-open { height: 56px; }
+  /* the blue marker takes the place of the site's pointer */
+  :global(html:has(.ruler.is-open:hover) .pointer) { opacity: 0 !important; }
+  :global(html:not(.js)) .ruler { display: none; }
+  .ruler__glass {
+    position: absolute; inset: 0 0 auto 0; height: 4px; overflow: hidden;
+    background: linear-gradient(color-mix(in srgb, var(--cds-background) 74%, transparent), color-mix(in srgb, var(--cds-background) 64%, transparent));
+    -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  }
+  .ruler canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .ruler__track, .ruler__names { position: absolute; inset: 0; }
+  .ruler__names { pointer-events: none; }
+  .ruler__track a { position: absolute; top: 0; height: 100%; outline: none; }
+  .ruler__name {
+    position: absolute; top: 28px; left: 0; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 8px;
+    font-size: 14px; line-height: 20px; letter-spacing: 0.16px; white-space: nowrap; opacity: 0; color: var(--cds-text-primary);
+  }
+  .ruler b { font: 400 12px/16px 'IBM Plex Mono', Menlo, Consolas, monospace; letter-spacing: 0.32px; }
+  .ruler__name.is-focus { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
+  .ruler__tap, .ruler__sheet { display: none; }
+
+  @media (hover: none), (pointer: coarse) {
+    .ruler__track, .ruler__names { display: none; }
+    .ruler__tap { display: block; position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+    .ruler__sheet:not([hidden]) {
+      display: block; position: absolute; inset: 24px 0 auto 0; max-height: calc(100dvh - 48px); overflow-y: auto; overscroll-behavior: contain;
+      background: color-mix(in srgb, var(--cds-background) 88%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--cds-border-subtle-01);
+    }
+    .ruler__sheet a {
+      display: grid; grid-template-columns: 32px 1fr; align-items: center; min-height: 48px; padding: 8px var(--pf-margin);
+      font-size: 14px; line-height: 20px; letter-spacing: 0.16px; color: var(--cds-text-primary); text-decoration: none; border-top: 1px solid var(--cds-border-subtle-01);
+    }
+    .ruler__sheet a > span { display: flex; color: var(--cds-text-helper); }
+    .ruler__sheet a[aria-current] { box-shadow: inset 2px 0 0 var(--cds-link-primary); }
+  }
+</style>
