@@ -55,6 +55,8 @@ const lead = {
 </form>
 
 <script>
+  import { fetchFull, passIn } from '../../scripts/work/pass.js';
+
   document.addEventListener('astro:page-load', () => {
     const gate = document.querySelector<HTMLFormElement>('[data-gate]:not([data-bound])');
     if (!gate) return;
@@ -89,6 +91,14 @@ const lead = {
     input.addEventListener('input', () => say(''));
 
     let busy = false;
+    // the browser brings the page back as it was left: the panel is closed again, and the password is not in it
+    window.addEventListener('pageshow', (e) => {
+      if (!e.persisted) return;
+      busy = false;
+      input.value = '';
+      show(false);
+      say('');
+    });
     gate.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (busy) return;
@@ -114,7 +124,16 @@ const lead = {
       }
       show(false);
       say('Access granted. Opening the case.', 'open');
-      setTimeout(() => (location.href = `/private/${slug}/`), 700);
+      // the lock opens, and then the panel turns blue and grows until it is the head of the full case
+      busy = true;
+      const full = fetchFull(`/private/${slug}/`);
+      full.catch(() => {});
+      setTimeout(() => {
+        passIn(gate, full, () => {
+          busy = false;
+          say('The full case is not open online right now. Request access.', 'error');
+        });
+      }, 400);
     });
   });
 </script>

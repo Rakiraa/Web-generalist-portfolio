@@ -8,7 +8,8 @@ import { areaOf, between, keepPage, makeLayer, part, textOf, underHead } from '.
 
 const LEAVE = { duration: MS.press, easing: 'cubic-bezier(0.2, 0, 0.38, 0.9)', fill: 'forwards' };
 const jump = (top) => scrollTo({ top, behavior: 'instant' });
-const barOf = () => document.querySelector('.cs-bar'); // Work, Lab, Memo and About. It is on every page
+const realBar = () => document.querySelector('.cs-bar'); // Work, Lab, Memo and About. The full cases do not have it
+const barOf = () => realBar() ?? { offsetTop: 0, offsetHeight: 0 };
 /** a place in the window, from its distance to the lower left corner of an area */
 const from = ([x, y, , h], [a, b]) => [x + a, y + h + b];
 /** a drawing that stands in one of the two places only keeps its distance to the lower right corner on the way */
@@ -327,7 +328,7 @@ export const closeDoor = (head, href, back) => {
   on('astro:before-swap', (e) => {
     stand();
     was = scrollY;
-    last = keepPage(e, [barOf()]);
+    last = keepPage(e, [realBar()].filter(Boolean));
   });
   on('astro:after-swap', () => {
     const main = document.querySelector('main');

@@ -4,15 +4,19 @@ import Icon from './Icon.astro';
 import { casesFor, type CompanyId } from '../data/cases';
 
 interface Props {
-  company: CompanyId;
+  company?: CompanyId;
   current: number;
   compact?: boolean;
+  /** other pages than the cases of a company. For the compact one */
+  steps?: { href: string; title: string }[];
 }
 
-const { company, current, compact = false } = Astro.props;
-const list = casesFor(company);
-const prev = list[(current - 1 + list.length) % list.length];
-const next = list[(current + 1) % list.length];
+const { company, current, compact = false, steps } = Astro.props;
+const list = company ? casesFor(company) : [];
+const stops = steps ?? list.map((c) => ({ href: `/work/${c.slug}/`, title: c.title }));
+const prev = stops[(current - 1 + stops.length) % stops.length];
+const next = stops[(current + 1) % stops.length];
+const prefetch = steps ? undefined : 'viewport';
 const pad = (n: number) => String(n).padStart(2, '0');
 // the name of a case, and what comes after the colon
 const parts = (title: string) => title.split(/(?=: )(.*)/s);
@@ -21,13 +25,13 @@ const parts = (title: string) => title.split(/(?=: )(.*)/s);
 {
   compact ? (
     <nav class="cn cn--compact" aria-label="Case studies from this company">
-      <a class="cn__step" href={`/work/${prev.slug}/`} data-astro-prefetch="viewport" aria-label={`Previous case: ${prev.title}`}>
+      <a class="cn__step" href={prev.href} data-astro-prefetch={prefetch} aria-label={`Previous case: ${prev.title}`}>
         <Icon name="chevron--left" />
       </a>
       <span class="mono t-label c-helper">
-        {pad(current + 1)} / {pad(list.length)}
+        {pad(current + 1)} / {pad(stops.length)}
       </span>
-      <a class="cn__step" href={`/work/${next.slug}/`} data-astro-prefetch="viewport" aria-label={`Next case: ${next.title}`}>
+      <a class="cn__step" href={next.href} data-astro-prefetch={prefetch} aria-label={`Next case: ${next.title}`}>
         <Icon name="chevron--right" />
       </a>
     </nav>

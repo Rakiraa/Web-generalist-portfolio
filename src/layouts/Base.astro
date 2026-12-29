@@ -63,6 +63,20 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString(
       // under it until it is over.
       document.startViewTransition = undefined;
     </script>
+    <script is:inline>
+      // A visitor who comes through the blue area between the public pages and the full cases (src/scripts/work/pass.js)
+      // finds it in the first paint of this page
+      (function () {
+        try {
+          var note = JSON.parse(sessionStorage.getItem('pass') || 'null');
+          sessionStorage.removeItem('pass');
+          if (!note || note.to !== location.pathname || Date.now() - note.at > 10000) return;
+          document.documentElement.dataset.pass = note.way;
+          window.passNote = note;
+        } catch (e) {}
+      })();
+    </script>
+    <slot name="head" />
     <ClientRouter fallback="swap" />
   </head>
   <body>
