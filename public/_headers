@@ -1,0 +1,9 @@
+# Sent with every page and file of the public site (Cloudflare Workers static assets).
+# The policy leaves scripts and styles out: the pages have inline ones.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'none'
